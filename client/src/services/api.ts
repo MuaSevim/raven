@@ -17,9 +17,9 @@ export interface RegisterUserData {
   birthDay: number;
   birthMonth: number;
   birthYear: number;
-  country: string;
-  countryCode: string;
-  city: string;
+  country?: string;
+  countryCode?: string;
+  city?: string;
 }
 
 export interface SyncUserData {

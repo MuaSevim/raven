@@ -13,10 +13,19 @@ import { colors } from '../../theme';
 import { normalizeText } from '../../utils/text';
 import { styles } from './SetRouteScreen.styles';
 
+import { useVerificationGate } from '../../hooks/useVerificationGate';
 type ModalType = 'originCountry' | 'originCity' | 'destCountry' | 'destCity' | null;
 
 export default function SetRouteScreen() {
   const navigation = useNavigation<any>();
+  const requireVerified = useVerificationGate();
+
+  // Ask for verification before the user fills anything in
+  useEffect(() => {
+    requireVerified().then((ok) => {
+      if (!ok) navigation.goBack();
+    });
+  }, []);
   const { draft, setDraft, totalSteps } = useShipmentStore();
 
   // Local state

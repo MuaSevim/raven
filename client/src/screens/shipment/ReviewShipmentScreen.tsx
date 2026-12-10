@@ -66,16 +66,13 @@ export default function ReviewShipmentScreen() {
 
   const [loading, setLoading] = useState(false);
   const [uploadProgress] = useState(new Animated.Value(0));
-  const [verificationStatus, setVerificationStatus] = useState<string | null>(null);
   // Sender contact comes from the profile, so there is nothing to type here
   const [contact, setContact] = useState({ name: "", phone: "", phoneCode: "" });
 
   const fetchVerification = async () => {
-    if (!user) return null;
+    if (!user) return;
     try {
       const data = await api.auth.me();
-      const status = data?.verificationStatus || null;
-      setVerificationStatus(status);
       if (data) {
         setContact({
           name: `${data.firstName ?? ""} ${data.lastName ?? ""}`.trim(),
@@ -83,10 +80,8 @@ export default function ReviewShipmentScreen() {
           phoneCode: data.phoneCode ?? "",
         });
       }
-      return status;
     } catch {
-      setVerificationStatus(null);
-      return null;
+      // contact stays empty; server still validates
     }
   };
 
@@ -94,25 +89,11 @@ export default function ReviewShipmentScreen() {
     fetchVerification();
   }, [user?.uid]);
 
-  const ensureVerified = async () => {
-    if (verificationStatus === 'verified') return true;
-    const status = await fetchVerification();
-    if (status !== 'verified') {
-      Alert.alert('Verification required', 'Please verify your account before creating a delivery.');
-      navigation.navigate('AccountStatus');
-      return false;
-    }
-    return true;
-  };
-
   const handlePublish = async () => {
     if (!user) {
       Alert.alert("Error", "You must be logged in to create a shipment");
       return;
     }
-
-    const ok = await ensureVerified();
-    if (!ok) return;
 
     const weightValue = parseFloat(draft.weight);
     const validationErrors: string[] = [];
@@ -155,14 +136,9 @@ export default function ReviewShipmentScreen() {
 
       let uploadedImageUrl = draft.packageImageUrl;
       if (!uploadedImageUrl && draft.packageImageUri) {
-        uploadedImageUrl = await uploadShipmentImage(
-          shipmentId,
-          draft.packageImageUri,
-          (percent) => uploadProgress.setValue(percent),
-        );
-      } else {
-        uploadProgress.setValue(100);
+        uploadedImageUrl = await uploadShipmentImage(shipmentId, draft.packageImageUri);
       }
+      uploadProgress.setValue(100);
 
       const shipmentData = {
         id: shipmentId,

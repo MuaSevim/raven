@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Package, Plane, MessageCircle, Globe, MapPin, TrendingUp } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -11,6 +11,7 @@ import type { Shipment, PaymentTransaction } from '../../types/api';
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './HomeTab.styles';
 
+import { useVerificationStore } from '../../store/useVerificationStore';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -45,15 +46,12 @@ export default function HomeTab() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [needsVerification, setNeedsVerification] = useState(false);
+  const verificationStatus = useVerificationStore((st) => st.status);
+  const refreshVerification = useVerificationStore((st) => st.refresh);
+  const needsVerification = verificationStatus !== null && verificationStatus !== 'verified';
   const hasData = activeItems.length > 0 || !loading;
 
   const handleCreateShipment = () => {
-    if (needsVerification) {
-      Alert.alert('Verification required', 'Please verify your account to create a delivery.');
-      navigation.navigate('AccountStatus');
-      return;
-    }
     navigation.navigate('SetRoute');
   };
 
@@ -180,8 +178,7 @@ export default function HomeTab() {
       setUnreadCount(unreadRes.unreadCount || 0);
 
       // Verification banner
-      const isVerified = profileRes?.verificationStatus === 'verified';
-      setNeedsVerification(!isVerified);
+      refreshVerification();
 
     } catch (err: Error | unknown) {
       console.error('Error fetching dashboard:', err);

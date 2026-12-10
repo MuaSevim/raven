@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { ActivityIndicator, View, StyleSheet } from "react-native";
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -30,9 +30,6 @@ import {
   SignInScreen,
   SignUpStep1Screen,
   SignUpStep2Screen,
-  SignUpStep3Screen,
-  SignUpStep4Screen,
-  EmailVerificationWaitingScreen,
   ForgotPasswordScreen,
   EnterNewPasswordScreen,
 } from "./screens/auth";
@@ -73,9 +70,6 @@ export type RootStackParamList = {
   SignIn: undefined;
   SignUpStep1: undefined;
   SignUpStep2: undefined;
-  SignUpStep3: undefined;
-  SignUpStep4: undefined;
-  EmailVerificationWaiting: { email?: string } | undefined;
   ForgotPassword: { email?: string } | undefined;
   EnterNewPassword: { oobCode: string };
   Welcome: undefined;
@@ -193,7 +187,6 @@ export default function Navigation() {
   }
 
   const hasUser = Boolean(user);
-  const isVerified = Boolean(user?.emailVerified);
 
   return (
     <NavigationContainer ref={navigationRef} onReady={onLayoutRootView}>
@@ -204,7 +197,7 @@ export default function Navigation() {
           gestureEnabled: true,
         }}
       >
-        {hasUser && isVerified ? (
+        {hasUser ? (
           // Authenticated Stack
           <>
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
@@ -234,28 +227,12 @@ export default function Navigation() {
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
           </>
-        ) : hasUser && !isVerified ? (
-          // Email verification pending stack
-          <>
-            <Stack.Screen
-              name="EmailVerificationWaiting"
-              component={EmailVerificationWaitingScreen}
-            />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-            <Stack.Screen name="EnterNewPassword" component={EnterNewPasswordScreen} />
-          </>
         ) : (
           // Auth Stack
           <>
             <Stack.Screen name="SignIn" component={SignInScreen} />
             <Stack.Screen name="SignUpStep1" component={SignUpStep1Screen} />
             <Stack.Screen name="SignUpStep2" component={SignUpStep2Screen} />
-            <Stack.Screen name="SignUpStep3" component={SignUpStep3Screen} />
-            <Stack.Screen name="SignUpStep4" component={SignUpStep4Screen} />
-            <Stack.Screen
-              name="EmailVerificationWaiting"
-              component={EmailVerificationWaitingScreen}
-            />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <Stack.Screen name="EnterNewPassword" component={EnterNewPasswordScreen} />
             <Stack.Screen name="Welcome" component={WelcomeScreen} />

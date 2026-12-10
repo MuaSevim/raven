@@ -1,104 +1,81 @@
-import React, { useState } from 'react';
-import {View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView} from 'react-native';
+import { useState } from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Input, Button, Header, ProgressIndicator } from '../../components/ui';
-import {colors, typography, spacing} from '../../theme';
+import { colors, typography, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
-type Props = {
-  navigation: NativeStackNavigationProp<RootStackParamList, 'SignUpStep1'>;
-};
+import { authApi } from '../../services/api';
 
+type Props = { navigation: NativeStackNavigationProp<RootStackParamList, 'SignUpStep1'> };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
+
+/** Step 1 of 2: the only things an account really needs. */
 export default function SignUpStep1Screen({ navigation }: Props) {
   const { data, updateData } = useSignupStore();
-  const [firstName, setFirstName] = useState(data.firstName);
-  const [lastName, setLastName] = useState(data.lastName);
-  const [errors, setErrors] = useState<{ firstName?: string; lastName?: string }>({});
+  const [email, setEmail] = useState(data.email);
+  const [password, setPassword] = useState(data.password);
+  const [emailError, setEmailError] = useState<string>();
+  const [checking, setChecking] = useState(false);
 
-  // Check if form is valid for enabling Next button
-  const isFormValid = firstName.trim().length >= 2 && lastName.trim().length >= 2;
+  const valid = EMAIL_RE.test(email.trim()) && password.length >= MIN_PASSWORD;
 
-  const validateForm = (): boolean => {
-    const newErrors: { firstName?: string; lastName?: string } = {};
-
-    if (!firstName.trim()) {
-      newErrors.firstName = 'First name is required';
-    } else if (firstName.trim().length < 2) {
-      newErrors.firstName = 'First name must be at least 2 characters';
+  const next = async () => {
+    const clean = email.trim().toLowerCase();
+    setChecking(true);
+    try {
+      const { exists } = await authApi.checkEmail(clean);
+      if (exists) {
+        setEmailError('This email already has an account. Try signing in.');
+        return;
+      }
+    } catch {
+      // Offline check failure should not block; registration re-validates server-side.
+    } finally {
+      setChecking(false);
     }
-
-    if (!lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
-    } else if (lastName.trim().length < 2) {
-      newErrors.lastName = 'Last name must be at least 2 characters';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleNext = () => {
-    if (!validateForm()) return;
-    
-    updateData({ firstName: firstName.trim(), lastName: lastName.trim() });
+    updateData({ email: clean, password });
     navigation.navigate('SignUpStep2');
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <Header
-        title="Raven"
-        showBack
-        onBack={() => navigation.goBack()}
-      />
-      
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.progressContainer}>
-            <ProgressIndicator totalSteps={4} currentStep={1} />
-          </View>
+      <Header title="Raven" showBack onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ProgressIndicator totalSteps={2} currentStep={1} />
+          <Text style={styles.title}>Create your account</Text>
+          <Text style={styles.subtitle}>Send or carry packages between cities, in minutes.</Text>
 
-          <View style={styles.content}>
-            <Text style={styles.title}>Let's get to know you.</Text>
-
-            <Input
-              label="First Name"
-              placeholder="Liam"
-              value={firstName}
-              onChangeText={(text) => {
-                setFirstName(text);
-                if (errors.firstName) setErrors({ ...errors, firstName: undefined });
-              }}
-              error={errors.firstName}
-              autoCapitalize="words"
-              autoCorrect={false}
-            />
-
-            <Input
-              label="Last Name"
-              placeholder="Carter"
-              value={lastName}
-              onChangeText={(text) => {
-                setLastName(text);
-                if (errors.lastName) setErrors({ ...errors, lastName: undefined });
-              }}
-              error={errors.lastName}
-              autoCapitalize="words"
-              autoCorrect={false}
-            />
-          </View>
+          <Input
+            label="Email"
+            placeholder="you@example.com"
+            value={email}
+            onChangeText={(t) => {
+              setEmail(t);
+              setEmailError(undefined);
+            }}
+            error={emailError}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
+          />
+          <Input
+            label="Password"
+            placeholder={`At least ${MIN_PASSWORD} characters`}
+            value={password}
+            onChangeText={setPassword}
+            isPassword
+            autoCapitalize="none"
+            textContentType="newPassword"
+          />
         </ScrollView>
-        
         <View style={styles.footer}>
-          <Button title="Next" onPress={handleNext} disabled={!isFormValid} />
+          <Button title="Continue" onPress={next} disabled={!valid} loading={checking} fullWidth />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -106,32 +83,9 @@ export default function SignUpStep1Screen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: spacing.lg,
-  },
-  progressContainer: {
-    paddingVertical: spacing.md,
-  },
-  content: {
-    flex: 1,
-    paddingTop: spacing.lg,
-  },
-  title: {
-    fontFamily: typography.fontFamily.bold,
-    fontSize: typography.fontSize['2xl'],
-    color: colors.textPrimary,
-    marginBottom: spacing.xl,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['2xl'], color: colors.textPrimary, marginTop: spacing.lg },
+  subtitle: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginBottom: spacing.md },
+  footer: { padding: spacing.lg },
 });

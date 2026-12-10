@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./src/services/firebaseConfig";
 import { useAuthStore } from "./src/store/useAuthStore";

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { MessageCircle, BadgeCheck } from 'lucide-react-native';
 import { colors, typography, spacing, borderRadius } from '../../theme';

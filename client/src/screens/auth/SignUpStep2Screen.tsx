@@ -1,421 +1,121 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  FlatList,
-} from 'react-native';
+import { useState } from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, X, Check } from 'lucide-react-native';
-import { Button, Header, ProgressIndicator } from '../../components/ui';
-import { colors, typography, spacing, borderRadius, dimensions } from '../../theme';
+import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { auth } from '../../services/firebaseConfig';
+import { Input, Button, Header, ProgressIndicator } from '../../components/ui';
+import { colors, typography, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
+import { authApi } from '../../services/api';
+import { actionCodeSettings } from '../../services/actionCodeSettings';
+import { getApiErrorMessage } from '../../utils/apiError';
 
-type Props = {
-  navigation: NativeStackNavigationProp<RootStackParamList, 'SignUpStep2'>;
+type Props = { navigation: NativeStackNavigationProp<RootStackParamList, 'SignUpStep2'> };
+
+/** "12071995" -> "12 / 07 / 1995" while typing. */
+const formatBirthdate = (raw: string) => {
+  const d = raw.replace(/\D/g, '').slice(0, 8);
+  const parts = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean);
+  return parts.join(' / ');
 };
 
-// Generate arrays for picker
-const days = Array.from({ length: 31 }, (_, i) => i + 1);
-const months = [
-  { value: 1, label: 'January' },
-  { value: 2, label: 'February' },
-  { value: 3, label: 'March' },
-  { value: 4, label: 'April' },
-  { value: 5, label: 'May' },
-  { value: 6, label: 'June' },
-  { value: 7, label: 'July' },
-  { value: 8, label: 'August' },
-  { value: 9, label: 'September' },
-  { value: 10, label: 'October' },
-  { value: 11, label: 'November' },
-  { value: 12, label: 'December' },
-];
-const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 100 }, (_, i) => currentYear - 16 - i);
+/** Returns {day, month, year} when valid and the user is at least 18, otherwise an error message. */
+const parseBirthdate = (text: string) => {
+  const d = text.replace(/\D/g, '');
+  if (d.length !== 8) return { error: 'Enter your birthdate as DD / MM / YYYY' };
+  const day = Number(d.slice(0, 2));
+  const month = Number(d.slice(2, 4));
+  const year = Number(d.slice(4, 8));
+  const date = new Date(year, month - 1, day);
+  const real = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  if (!real || year < 1900) return { error: 'That date does not look right' };
+  const now = new Date();
+  let age = now.getFullYear() - year;
+  if (now < new Date(now.getFullYear(), month - 1, day)) age -= 1;
+  if (age < 18) return { error: 'You must be at least 18 to use Raven' };
+  return { day, month, year };
+};
 
-type FieldType = 'day' | 'month' | 'year' | null;
-
-interface PickerModalProps {
-  visible: boolean;
-  onClose: () => void;
-  title: string;
-  items: { value: number; label: string }[];
-  selectedValue: number | null;
-  onSelect: (value: number) => void;
-}
-
-function PickerModal({ visible, onClose, title, items, selectedValue, onSelect }: PickerModalProps) {
-  const selectedIndex = selectedValue ? items.findIndex(i => i.value === selectedValue) : -1;
-
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="formSheet">
-      <SafeAreaView style={modalStyles.container}>
-        <View style={modalStyles.header}>
-          <Text style={modalStyles.title}>{title}</Text>
-          <TouchableOpacity onPress={onClose} style={modalStyles.closeButton}>
-            <X size={24} color={colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.value.toString()}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                modalStyles.item,
-                selectedValue === item.value && modalStyles.itemSelected,
-              ]}
-              onPress={() => onSelect(item.value)}
-            >
-              <Text
-                style={[
-                  modalStyles.itemText,
-                  selectedValue === item.value && modalStyles.itemTextSelected,
-                ]}
-              >
-                {item.label}
-              </Text>
-              {selectedValue === item.value && (
-                <Check size={20} color={colors.primary} />
-              )}
-            </TouchableOpacity>
-          )}
-          ItemSeparatorComponent={() => <View style={modalStyles.separator} />}
-          showsVerticalScrollIndicator={false}
-          initialScrollIndex={selectedIndex > 0 ? selectedIndex : 0}
-          getItemLayout={(_, index) => ({ length: 56, offset: 56 * index, index })}
-        />
-      </SafeAreaView>
-    </Modal>
-  );
-}
-
-const modalStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  title: {
-    fontFamily: typography.fontFamily.semiBold,
-    fontSize: typography.fontSize.lg,
-    color: colors.textPrimary,
-  },
-  closeButton: {
-    padding: spacing.xs,
-  },
-  item: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    height: 56,
-  },
-  itemSelected: {
-    backgroundColor: colors.backgroundSecondary,
-  },
-  itemText: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: typography.fontSize.base,
-    color: colors.textPrimary,
-  },
-  itemTextSelected: {
-    fontFamily: typography.fontFamily.semiBold,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginHorizontal: spacing.lg,
-  },
-});
-
+/** Step 2 of 2: who you are. Creating the account signs you straight into the app. */
 export default function SignUpStep2Screen({ navigation }: Props) {
-  const { data, updateData } = useSignupStore();
+  const { data, reset } = useSignupStore();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [birth, setBirth] = useState('');
+  const [birthError, setBirthError] = useState<string>();
+  const [submitError, setSubmitError] = useState<string>();
+  const [loading, setLoading] = useState(false);
 
-  const [selectedDay, setSelectedDay] = useState<number | null>(data.birthDay || null);
-  const [selectedMonth, setSelectedMonth] = useState<number | null>(data.birthMonth || null);
-  const [selectedYear, setSelectedYear] = useState<number | null>(data.birthYear || null);
-  const [activeField, setActiveField] = useState<FieldType>(null);
-  const [error, setError] = useState<string | null>(null);
+  const valid = firstName.trim().length >= 2 && lastName.trim().length >= 2 && birth.replace(/\D/g, '').length === 8;
 
-  // Check if all fields are filled
-  const isFormValid = selectedDay !== null && selectedMonth !== null && selectedYear !== null;
+  const submit = async () => {
+    const parsed = parseBirthdate(birth);
+    if ('error' in parsed) return setBirthError(parsed.error);
 
-  const validateAge = (): boolean => {
-    if (!selectedDay || !selectedMonth || !selectedYear) {
-      setError('Please select your complete birthday');
-      return false;
-    }
-
-    const birthDate = new Date(selectedYear, selectedMonth - 1, selectedDay);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-
-    if (age < 16) {
-      setError('You must be at least 16 years old to sign up');
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleDaySelect = (value: number) => {
-    setSelectedDay(value);
-    setError(null);
-    // Only auto-advance if month is empty
-    if (selectedMonth === null) {
-      setActiveField('month');
-    } else if (selectedYear === null) {
-      // Month filled but year empty, go to year
-      setActiveField('year');
-    } else {
-      // All fields filled, close picker
-      setActiveField(null);
+    Keyboard.dismiss();
+    setSubmitError(undefined);
+    setLoading(true);
+    try {
+      await authApi.register({
+        email: data.email,
+        password: data.password,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        birthDay: parsed.day,
+        birthMonth: parsed.month,
+        birthYear: parsed.year,
+      });
+      // Signing in flips the navigator into the app; no manual navigation.
+      const cred = await signInWithEmailAndPassword(auth, data.email, data.password);
+      sendEmailVerification(cred.user, actionCodeSettings).catch(() => {});
+      reset();
+    } catch (err: any) {
+      setSubmitError(getApiErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
-
-  const handleMonthSelect = (value: number) => {
-    setSelectedMonth(value);
-    setError(null);
-    // Only auto-advance if year is empty
-    if (selectedYear === null) {
-      setActiveField('year');
-    } else {
-      // Year already filled, close picker
-      setActiveField(null);
-    }
-  };
-
-  const handleYearSelect = (value: number) => {
-    setSelectedYear(value);
-    setActiveField(null); // Always close picker after year
-    setError(null);
-  };
-
-  const handleNext = () => {
-    if (!validateAge()) return;
-
-    updateData({
-      birthDay: selectedDay!,
-      birthMonth: selectedMonth!,
-      birthYear: selectedYear!,
-    });
-    navigation.navigate('SignUpStep3');
-  };
-
-  const dayItems = days.map(d => ({ value: d, label: d.toString() }));
-  const yearItems = years.map(y => ({ value: y, label: y.toString() }));
 
   return (
     <SafeAreaView style={styles.container}>
-      <Header
-        title="Raven"
-        showBack
-        onBack={() => navigation.goBack()}
-      />
+      <Header title="Raven" showBack onBack={() => navigation.goBack()} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ProgressIndicator totalSteps={2} currentStep={2} />
+          <Text style={styles.title}>About you</Text>
+          <Text style={styles.subtitle}>Use your name as it appears on your passport.</Text>
 
-      <View style={styles.content}>
-        <View style={styles.progressContainer}>
-          <ProgressIndicator totalSteps={4} currentStep={2} />
+          <Input label="First name" value={firstName} onChangeText={setFirstName} autoCapitalize="words" textContentType="givenName" />
+          <Input label="Last name" value={lastName} onChangeText={setLastName} autoCapitalize="words" textContentType="familyName" />
+          <Input
+            label="Birthdate"
+            placeholder="DD / MM / YYYY"
+            value={birth}
+            onChangeText={(t) => {
+              setBirth(formatBirthdate(t));
+              setBirthError(undefined);
+            }}
+            keyboardType="number-pad"
+            maxLength={14}
+            error={birthError}
+          />
+          {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
+        </ScrollView>
+        <View style={styles.footer}>
+          <Button title="Create account" onPress={submit} disabled={!valid} loading={loading} fullWidth />
         </View>
-
-        <Text style={styles.title}>What's your birthday?</Text>
-        <Text style={styles.subtitle}>
-          We need this to verify your age
-        </Text>
-
-        <View style={styles.fieldsRow}>
-          {/* Day Field */}
-          <TouchableOpacity
-            style={[
-              styles.field,
-              styles.fieldDay,
-              activeField === 'day' && styles.fieldActive,
-              selectedDay !== null && styles.fieldFilled,
-            ]}
-            onPress={() => setActiveField('day')}
-          >
-            <Text style={[
-              styles.fieldText,
-              selectedDay === null && styles.fieldPlaceholder,
-            ]}>
-              {selectedDay !== null ? selectedDay : 'Day'}
-            </Text>
-            <ChevronDown size={16} color={colors.textTertiary} />
-          </TouchableOpacity>
-
-          {/* Month Field */}
-          <TouchableOpacity
-            style={[
-              styles.field,
-              styles.fieldMonth,
-              activeField === 'month' && styles.fieldActive,
-              selectedMonth !== null && styles.fieldFilled,
-            ]}
-            onPress={() => setActiveField('month')}
-          >
-            <Text style={[
-              styles.fieldText,
-              selectedMonth === null && styles.fieldPlaceholder,
-            ]}>
-              {selectedMonth !== null ? months.find(m => m.value === selectedMonth)?.label : 'Month'}
-            </Text>
-            <ChevronDown size={16} color={colors.textTertiary} />
-          </TouchableOpacity>
-
-          {/* Year Field */}
-          <TouchableOpacity
-            style={[
-              styles.field,
-              styles.fieldYear,
-              activeField === 'year' && styles.fieldActive,
-              selectedYear !== null && styles.fieldFilled,
-            ]}
-            onPress={() => setActiveField('year')}
-          >
-            <Text style={[
-              styles.fieldText,
-              selectedYear === null && styles.fieldPlaceholder,
-            ]}>
-              {selectedYear !== null ? selectedYear : 'Year'}
-            </Text>
-            <ChevronDown size={16} color={colors.textTertiary} />
-          </TouchableOpacity>
-        </View>
-
-        {error && <Text style={styles.errorText}>{error}</Text>}
-      </View>
-
-      <View style={styles.footer}>
-        <Button title="Next" onPress={handleNext} disabled={!isFormValid} />
-      </View>
-
-      {/* Day Picker Modal */}
-      <PickerModal
-        visible={activeField === 'day'}
-        onClose={() => setActiveField(null)}
-        title="Select Day"
-        items={dayItems}
-        selectedValue={selectedDay}
-        onSelect={handleDaySelect}
-      />
-
-      {/* Month Picker Modal */}
-      <PickerModal
-        visible={activeField === 'month'}
-        onClose={() => setActiveField(null)}
-        title="Select Month"
-        items={months}
-        selectedValue={selectedMonth}
-        onSelect={handleMonthSelect}
-      />
-
-      {/* Year Picker Modal */}
-      <PickerModal
-        visible={activeField === 'year'}
-        onClose={() => setActiveField(null)}
-        title="Select Year"
-        items={yearItems}
-        selectedValue={selectedYear}
-        onSelect={handleYearSelect}
-      />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: spacing.lg,
-  },
-  progressContainer: {
-    paddingVertical: spacing.md,
-  },
-  title: {
-    fontFamily: typography.fontFamily.bold,
-    fontSize: typography.fontSize['2xl'],
-    color: colors.textPrimary,
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  subtitle: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: typography.fontSize.sm,
-    color: colors.textSecondary,
-    marginBottom: spacing.xl,
-  },
-  fieldsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-  },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: dimensions.inputHeight,
-    backgroundColor: colors.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: borderRadius.lg,
-    paddingHorizontal: spacing.md,
-  },
-  fieldDay: {
-    flex: 0.8,
-  },
-  fieldMonth: {
-    flex: 1.4,
-  },
-  fieldYear: {
-    flex: 1,
-  },
-  fieldActive: {
-    borderColor: colors.borderFocused,
-    backgroundColor: colors.background,
-  },
-  fieldFilled: {
-    backgroundColor: colors.background,
-  },
-  fieldText: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: typography.fontSize.base,
-    color: colors.textPrimary,
-  },
-  fieldPlaceholder: {
-    color: colors.placeholder,
-  },
-  errorText: {
-    fontFamily: typography.fontFamily.regular,
-    fontSize: typography.fontSize.sm,
-    color: colors.error,
-    textAlign: 'center',
-    marginTop: spacing.lg,
-  },
-  footer: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['2xl'], color: colors.textPrimary, marginTop: spacing.lg },
+  subtitle: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginBottom: spacing.md },
+  error: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.error },
+  footer: { padding: spacing.lg },
 });

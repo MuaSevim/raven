@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { X, ArrowLeft } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../theme';

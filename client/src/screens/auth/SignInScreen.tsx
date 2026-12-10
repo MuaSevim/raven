@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -83,15 +83,8 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
       }
 
       // Sign in directly with Firebase
-      const credential = await signInWithEmailAndPassword(auth, emailLower, password);
+      await signInWithEmailAndPassword(auth, emailLower, password);
       setFailedLoginAttempts(0);
-
-      if (!credential.user.emailVerified) {
-        // App.tsx auth listener handles routing automatically, 
-        // but just in case, we can clear the form
-        setEmail('');
-        setPassword('');
-      }
 
     } catch (error: any) {
       // Handle errors

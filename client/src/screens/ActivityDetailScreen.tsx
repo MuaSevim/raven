@@ -10,6 +10,7 @@ import { colors } from '../theme';
 import { getCurrencySymbol, formatDate } from '../utils/format';
 import { styles } from './ActivityDetailScreen.styles';
 
+import { useVerificationGate } from '../hooks/useVerificationGate';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -51,36 +52,11 @@ export default function ActivityDetailScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmingHandover, setConfirmingHandover] = useState(false);
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<string | null>(null);
+  const requireVerified = useVerificationGate();
 
   useEffect(() => {
     if (shipmentId) fetchShipment();
-    fetchVerification();
   }, [shipmentId]);
-
-  const fetchVerification = async () => {
-    if (!user) return null;
-    try {
-      const data = await api.auth.me();
-      const status = data?.verificationStatus || null;
-      setVerificationStatus(status);
-      return status;
-    } catch {
-      setVerificationStatus(null);
-      return null;
-    }
-  };
-
-  const ensureVerified = async () => {
-    if (verificationStatus === 'verified') return true;
-    const status = await fetchVerification();
-    if (status !== 'verified') {
-      Alert.alert('Verification required', 'Please verify your account before making an offer.');
-      navigation.navigate('AccountStatus');
-      return false;
-    }
-    return true;
-  };
 
   const fetchShipment = async () => {
     if (!shipmentId || !user) return setLoading(false);
@@ -97,7 +73,7 @@ export default function ActivityDetailScreen() {
 
   const handleMakeOffer = async () => {
     if (!shipment || !user) return;
-    const ok = await ensureVerified();
+    const ok = await requireVerified();
     if (!ok) return;
     setSubmitting(true);
 

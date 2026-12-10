@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { User, signOut as firebaseSignOut } from "firebase/auth";
 import { auth } from "../services/firebaseConfig";
+import { useVerificationStore } from "./useVerificationStore";
 
 interface AuthState {
   user: User | null;
@@ -16,6 +17,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) => set({ user }),
   setLoading: (loading) => set({ loading }),
   signOut: async () => {
+    useVerificationStore.getState().clear();
     try {
       await firebaseSignOut(auth);
       set({ user: null });

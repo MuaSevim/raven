@@ -1,141 +1,48 @@
 import { storage } from './firebaseConfig';
-import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
+import { getDownloadURL, ref, uploadString } from 'firebase/storage';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-const buildShipmentImagePath = (shipmentId: string, fileName: string) =>
-  `shipments/${shipmentId}/${fileName}`;
+/**
+ * One upload pipeline for every image in the app.
+ *
+ * We resize + compress with expo-image-manipulator and ask it for base64 directly.
+ * `fetch(file://...).blob()` is unreliable on current React Native, so we never use Blobs.
+ */
+export type UploadKind = 'avatar' | 'shipment' | 'passport';
 
-const buildAvatarImagePath = (userId: string, fileName: string) =>
-  `avatars/${userId}/${fileName}`;
-
-const buildVerificationDocumentPath = (userId: string, category: string, fileName: string) =>
-  `verification/${userId}/${category}/${fileName}`;
-
-const createFileName = (uri: string) => {
-  const baseName = uri.split('/').pop() || `image-${Date.now()}.jpg`;
-  const hasExtension = baseName.includes('.');
-  return hasExtension ? baseName : `${baseName}.jpg`;
+const PRESETS: Record<UploadKind, { width: number; quality: number }> = {
+  avatar: { width: 400, quality: 0.6 },
+  shipment: { width: 1000, quality: 0.6 },
+  passport: { width: 1600, quality: 0.8 },
 };
 
-const isImageFile = (uri: string) =>
-  /\.(jpe?g|png)$/i.test(uri.split('?')[0] || '');
-
-const fetchBlob = async (uri: string): Promise<Blob> => {
-  const response = await fetch(uri);
-  if (!response.ok) {
-    throw new Error('Unable to read image data for upload');
-  }
-  return response.blob();
-};
-
-const compressImage = async (uri: string, maxWidth: number, compress: number) => {
-  try {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: maxWidth } }],
-      {
-        compress,
-        format: ImageManipulator.SaveFormat.JPEG,
-      },
-    );
-    return result.uri;
-  } catch {
-    return uri;
+const pathFor = (kind: UploadKind, ownerId: string) => {
+  const name = `${Date.now()}.jpg`;
+  switch (kind) {
+    case 'avatar':
+      return `avatars/${ownerId}/${name}`;
+    case 'shipment':
+      return `shipments/${ownerId}/${name}`;
+    case 'passport':
+      return `verification/${ownerId}/passport/${name}`;
   }
 };
 
-export const uploadShipmentImage = async (
-  shipmentId: string,
-  imageUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(imageUri);
-  const storageRef = ref(storage, buildShipmentImagePath(shipmentId, fileName));
-  const optimizedUri = await compressImage(imageUri, 800, 0.5);
-  const blob = await fetchBlob(optimizedUri);
-
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
+export async function uploadImage(kind: UploadKind, ownerId: string, uri: string): Promise<string> {
+  const { width, quality } = PRESETS[kind];
+  const result = await ImageManipulator.manipulateAsync(uri, [{ resize: { width } }], {
+    compress: quality,
+    format: ImageManipulator.SaveFormat.JPEG,
+    base64: true,
   });
-};
+  if (!result.base64) throw new Error('Could not read the selected image');
 
-export const uploadAvatarImage = async (
-  userId: string,
-  imageUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(imageUri);
-  const storageRef = ref(storage, buildAvatarImagePath(userId, fileName));
-  const optimizedUri = await compressImage(imageUri, 400, 0.5);
-  const blob = await fetchBlob(optimizedUri);
+  const fileRef = ref(storage, pathFor(kind, ownerId));
+  await uploadString(fileRef, result.base64, 'base64', { contentType: 'image/jpeg' });
+  return getDownloadURL(fileRef);
+}
 
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
-  });
-};
-
-export const uploadVerificationDocument = async (
-  userId: string,
-  category: 'passport' | 'criminal-record',
-  fileUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(fileUri);
-  const storageRef = ref(storage, buildVerificationDocumentPath(userId, category, fileName));
-  const optimizedUri = isImageFile(fileUri)
-    ? await compressImage(fileUri, 1200, 0.7)
-    : fileUri;
-  const blob = await fetchBlob(optimizedUri);
-
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
-  });
-};
+export const uploadAvatarImage = (userId: string, uri: string) => uploadImage('avatar', userId, uri);
+export const uploadShipmentImage = (shipmentId: string, uri: string) => uploadImage('shipment', shipmentId, uri);
+export const uploadVerificationDocument = (userId: string, _category: 'passport', uri: string) =>
+  uploadImage('passport', userId, uri);
