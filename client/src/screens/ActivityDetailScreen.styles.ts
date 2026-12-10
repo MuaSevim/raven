@@ -1,5 +1,5 @@
-import { StyleSheet, Modal } from 'react-native';
-import { Package } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+
 import { colors, typography, spacing, borderRadius } from '../theme';
 
 // =============================================================================

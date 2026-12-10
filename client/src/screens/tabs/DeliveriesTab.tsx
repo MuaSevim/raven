@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl, TextInput, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { Scale, Calendar, DollarSign, CheckCircle, MapPin, Navigation, ChevronDown, Search, X, Check, Package, Plus, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react-native";
+import { Scale, Calendar, DollarSign, MapPin, Navigation, ChevronDown, Search, X, Check, Package, Plus, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react-native";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../utils/api";
 import type { Shipment } from "../../types/api";
@@ -42,6 +42,12 @@ export default function DeliveriesTab() {
   const [routeCities, setRouteCities] = useState<string[]>([]);
   const [routeLoading, setRouteLoading] = useState(false);
 
+  // Chip -> server ordering. No chip = relevance ranking.
+  const serverSort =
+    activeFilter === 'weight' || activeFilter === 'price' || activeFilter === 'date'
+      ? activeFilter
+      : 'relevance';
+
   const fetchShipments = async (showRefresh = false) => {
     if (!user) return;
 
@@ -52,7 +58,10 @@ export default function DeliveriesTab() {
     setError(null);
 
     try {
-      const response = await api.shipments.getAvailableShipments();
+      const response = await api.shipments.getAvailableShipments({
+        ...routeFilter,
+        sort: serverSort,
+      });
       const data = response.data || [];
       setShipments(data);
     } catch (err: Error | unknown) {
@@ -69,7 +78,7 @@ export default function DeliveriesTab() {
   useFocusEffect(
     useCallback(() => {
       fetchShipments();
-    }, [user])
+    }, [user, routeFilter, serverSort])
   );
 
   useEffect(() => {
@@ -251,11 +260,6 @@ export default function DeliveriesTab() {
       label: "Price",
       icon: <DollarSign size={16} color={activeFilter === "price" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
     },
-    {
-      id: "status",
-      label: "Status",
-      icon: <CheckCircle size={16} color={activeFilter === "status" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
-    },
   ];
 
   const hasRouteFilter =
@@ -264,49 +268,8 @@ export default function DeliveriesTab() {
     Boolean(routeFilter.destCountry) ||
     Boolean(routeFilter.destCity);
 
-  const normalizedOriginCountry = routeFilter.originCountry.trim().toLowerCase();
-  const normalizedOriginCity = routeFilter.originCity.trim().toLowerCase();
-  const normalizedDestCountry = routeFilter.destCountry.trim().toLowerCase();
-  const normalizedDestCity = routeFilter.destCity.trim().toLowerCase();
-
-  const filteredShipments = [...shipments]
-    .filter(s => s.status !== 'DELIVERED' && s.status !== 'CANCELLED' && s.status !== 'MATCHED')
-    .filter(s => {
-      if (normalizedOriginCountry) {
-        const originCountry = s.originCountry?.toLowerCase() || '';
-        if (!originCountry.includes(normalizedOriginCountry)) return false;
-      }
-      if (normalizedOriginCity) {
-        const originCity = s.originCity?.toLowerCase() || '';
-        if (!originCity.includes(normalizedOriginCity)) return false;
-      }
-      return true;
-    })
-    .filter(s => {
-      if (normalizedDestCountry) {
-        const destCountry = s.destCountry?.toLowerCase() || '';
-        if (!destCountry.includes(normalizedDestCountry)) return false;
-      }
-      if (normalizedDestCity) {
-        const destCity = s.destCity?.toLowerCase() || '';
-        if (!destCity.includes(normalizedDestCity)) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      switch (activeFilter) {
-        case 'weight':
-          return (b.weight || 0) - (a.weight || 0);
-        case 'date':
-          return new Date(a.dateStart || 0).getTime() - new Date(b.dateStart || 0).getTime();
-        case 'price':
-          return b.price - a.price;
-        case 'status':
-          return a.status.localeCompare(b.status);
-        default:
-          return 0;
-      }
-    });
+  // The server already applied the route filters and the ordering
+  const filteredShipments = shipments;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>

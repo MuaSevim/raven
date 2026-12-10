@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import type { Shipment } from "../../types/api";
+
 import { colors, typography, spacing, borderRadius } from "../../theme";
 
 export const styles = StyleSheet.create({

@@ -180,7 +180,8 @@ export class ShipmentsService {
             firstName: true,
             lastName: true,
             avatar: true,
-                verificationStatus: true,
+            verificationStatus: true,
+            createdAt: true,
             country: true,
             city: true,
           },
@@ -422,7 +423,8 @@ export class ShipmentsService {
         },
       });
 
-      return offer;
+      // conversationId lets the app open the chat without another round trip
+      return { ...offer, conversationId: conversation.id };
     });
   }
 

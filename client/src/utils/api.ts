@@ -148,6 +148,18 @@ const normalizeShipmentList = (
   response: ShipmentsResponse | Shipment[]
 ): ShipmentsResponse => (Array.isArray(response) ? { data: response } : response);
 
+/** Filters accepted by GET /shipments (all optional; see the server DTO). */
+export interface ShipmentSearch {
+  originCountry?: string;
+  originCity?: string;
+  destCountry?: string;
+  destCity?: string;
+  /** Traveler's availability window (ISO dates). */
+  from?: string;
+  to?: string;
+  sort?: 'relevance' | 'newest' | 'price' | 'weight' | 'date';
+}
+
 export const api = {
   // === AUTH ENDPOINTS ===
   auth: {
@@ -217,11 +229,20 @@ export const api = {
           .then(normalizeShipmentList)
       ),
 
-    getAvailableShipments: () =>
-      withCache('shipments:available', 45_000, () =>
-        apiRequest<ShipmentsResponse | Shipment[]>('/shipments', { method: 'GET' })
+    /** Open deliveries, filtered and ranked by the server. */
+    getAvailableShipments: (search: ShipmentSearch = {}) => {
+      const query = new URLSearchParams();
+      Object.entries(search).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && String(value).trim() !== '') {
+          query.set(key, String(value).trim());
+        }
+      });
+      const qs = query.toString();
+      return withCache(`shipments:available:${qs}`, 45_000, () =>
+        apiRequest<ShipmentsResponse | Shipment[]>(`/shipments${qs ? `?${qs}` : ''}`, { method: 'GET' })
           .then(normalizeShipmentList)
-      ),
+      );
+    },
 
     getOffers: (shipmentId: string) =>
       apiRequest<ShipmentOffersResponse>(`/shipments/${shipmentId}/offers`, {

@@ -8,18 +8,17 @@ import { StepHeader, BottomButton } from '../../components/shipment/StepComponen
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors } from '../../theme';
 import { CURRENCIES, getCurrencySymbol } from '../../utils/format';
+import { priceRule, convertPrice, suggestPrice, toKg } from '../../utils/pricing';
 import { styles } from './SetPriceScreen.styles';
-
-const MIN_PRICE = 15;
-const MAX_PRICE = 100;
-const STEP = 1;
 
 export default function SetPriceScreen() {
   const navigation = useNavigation<any>();
   const { draft, setDraft, totalSteps } = useShipmentStore();
 
-  const [price, setPrice] = useState(draft.price || 50);
-  const [currency, setCurrency] = useState(draft.currency || 'EUR');
+  const [currency, setCurrency] = useState(draft.currency);
+  const { min: MIN_PRICE, max: MAX_PRICE, step: STEP } = priceRule(currency);
+  const suggested = suggestPrice(toKg(draft.weight, draft.weightUnit), currency);
+  const [price, setPrice] = useState(draft.price || suggested);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -84,7 +83,7 @@ export default function SetPriceScreen() {
       price,
       currency,
     });
-    navigation.navigate('ContactDetails');
+    navigation.navigate('ReviewShipment');
   };
 
   const handleBack = () => {
@@ -119,6 +118,14 @@ export default function SetPriceScreen() {
         <Text style={styles.hint}>
           Set the amount you're willing to pay for this delivery
         </Text>
+
+        {price !== suggested && (
+          <TouchableOpacity style={styles.suggestion} onPress={() => setPrice(suggested)}>
+            <Text style={styles.suggestionText}>
+              Suggested for your package: {getCurrencySymbol(currency)}{suggested}. Tap to use
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* Currency Selector */}
         <View style={{ zIndex: 10 }}>
@@ -230,6 +237,7 @@ export default function SetPriceScreen() {
                     currency === c.code && styles.currencyOptionSelected,
                   ]}
                   onPress={() => {
+                    setPrice((p) => convertPrice(p, currency, c.code));
                     setCurrency(c.code);
                     setShowCurrencyPicker(false);
                   }}

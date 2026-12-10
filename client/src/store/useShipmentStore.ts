@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { DEFAULT_CURRENCY } from '../utils/pricing';
 
 export interface ShipmentDraft {
   // Step 1: Route - Origin
@@ -28,17 +29,10 @@ export interface ShipmentDraft {
   price: number;
   currency: string;
 
-  // Step 5: Contact Details - Sender
+  // Sender contact, filled from the profile when publishing
   senderFullName: string;
-  senderEmail: string;
   senderPhone: string;
   senderPhoneCode: string;
-  senderCountryCode: string;
-
-  // Step 5: Contact Details - Receiver (pickup at destination)
-  receiverFullName: string;
-  receiverPhone: string;
-  receiverPhoneCode: string;
 }
 
 interface ShipmentStore {
@@ -54,47 +48,46 @@ interface ShipmentStore {
   resetDraft: () => void;
 }
 
-const initialDraft: ShipmentDraft = {
-  // Step 1 - Route
-  originCountry: '',
-  originCountryCode: '',
-  originCity: '',
-  destCountry: '',
-  destCountryCode: '',
-  destCity: '',
-  destAirport: '',
-  destAirportCode: '',
+/** Sensible defaults so most steps are a single tap: window = today + 14 days. */
+function createInitialDraft(): ShipmentDraft {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 14);
+  end.setHours(23, 59, 59, 999);
 
-  // Step 2 - Package
-  weight: '',
-  weightUnit: 'kg',
-  content: '',
-  packageImageUri: null,
-  packageImageUrl: null,
+  return {
+    originCountry: '',
+    originCountryCode: '',
+    originCity: '',
+    destCountry: '',
+    destCountryCode: '',
+    destCity: '',
+    destAirport: '',
+    destAirportCode: '',
 
-  // Step 3 - Dates
-  dateStart: null,
-  dateEnd: null,
+    weight: '',
+    weightUnit: 'kg',
+    content: '',
+    packageImageUri: null,
+    packageImageUrl: null,
 
-  // Step 4 - Price
-  price: 50,
-  currency: 'EUR',
+    dateStart: start,
+    dateEnd: end,
 
-  // Step 5 - Contact
-  senderFullName: '',
-  senderEmail: '',
-  senderPhone: '',
-  senderPhoneCode: '+1',
-  senderCountryCode: 'US',
-  receiverFullName: '',
-  receiverPhone: '',
-  receiverPhoneCode: '+1',
-};
+    price: 0, // 0 = not chosen yet; the price step suggests one from the weight
+    currency: DEFAULT_CURRENCY,
+
+    senderFullName: '',
+    senderPhone: '',
+    senderPhoneCode: '',
+  };
+}
 
 export const useShipmentStore = create<ShipmentStore>((set) => ({
-  draft: initialDraft,
+  draft: createInitialDraft(),
   currentStep: 1,
-  totalSteps: 6,
+  totalSteps: 5,
 
   setDraft: (data) =>
     set((state) => ({
@@ -115,7 +108,7 @@ export const useShipmentStore = create<ShipmentStore>((set) => ({
 
   resetDraft: () =>
     set({
-      draft: initialDraft,
+      draft: createInitialDraft(),
       currentStep: 1,
     }),
 }));

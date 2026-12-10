@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useExitWarning } from '../../hooks/useExitWarning';
 import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapPin, Plane, Package, Calendar, DollarSign, User, Phone, Mail, Check, Edit3, ChevronRight } from "lucide-react-native";
+import { MapPin, Plane, Package, Calendar, DollarSign, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { StepHeader } from "../../components/shipment/StepComponents";
 import { useShipmentStore } from "../../store/useShipmentStore";
@@ -67,6 +67,8 @@ export default function ReviewShipmentScreen() {
   const [loading, setLoading] = useState(false);
   const [uploadProgress] = useState(new Animated.Value(0));
   const [verificationStatus, setVerificationStatus] = useState<string | null>(null);
+  // Sender contact comes from the profile, so there is nothing to type here
+  const [contact, setContact] = useState({ name: "", phone: "", phoneCode: "" });
 
   const fetchVerification = async () => {
     if (!user) return null;
@@ -74,12 +76,23 @@ export default function ReviewShipmentScreen() {
       const data = await api.auth.me();
       const status = data?.verificationStatus || null;
       setVerificationStatus(status);
+      if (data) {
+        setContact({
+          name: `${data.firstName ?? ""} ${data.lastName ?? ""}`.trim(),
+          phone: data.phone ?? "",
+          phoneCode: data.phoneCode ?? "",
+        });
+      }
       return status;
     } catch {
       setVerificationStatus(null);
       return null;
     }
   };
+
+  useEffect(() => {
+    fetchVerification();
+  }, [user?.uid]);
 
   const ensureVerified = async () => {
     if (verificationStatus === 'verified') return true;
@@ -122,8 +135,8 @@ export default function ReviewShipmentScreen() {
     if (!draft.price || draft.price < 1) {
       validationErrors.push("price");
     }
-    if (!draft.senderFullName || !draft.senderPhone) {
-      validationErrors.push("contact details");
+    if (!contact.name || !contact.phone) {
+      validationErrors.push("a name and phone number in your profile");
     }
     if (validationErrors.length > 0) {
       Alert.alert(
@@ -174,9 +187,9 @@ export default function ReviewShipmentScreen() {
         currency: draft.currency,
 
         // Contact
-        senderFullName: draft.senderFullName,
-        senderPhone: draft.senderPhone,
-        senderPhoneCode: draft.senderPhoneCode,
+        senderFullName: contact.name,
+        senderPhone: contact.phone,
+        senderPhoneCode: contact.phoneCode,
       };
 
       const createdShipment = await api.shipments.create(shipmentData);
@@ -248,7 +261,7 @@ export default function ReviewShipmentScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <StepHeader
         title="Review & Publish"
-        currentStep={6}
+        currentStep={5}
         totalSteps={totalSteps}
         onClose={handleClose}
         onBack={handleBack}
@@ -356,21 +369,17 @@ export default function ReviewShipmentScreen() {
         {/* Contact */}
         <ReviewSection
           icon={<User size={20} color={colors.textPrimary} strokeWidth={2} />}
-          title="Contact Details"
-          onEdit={() => navigateToStep("ContactDetails")}
+          title="Your Contact"
+          onEdit={() => navigation.navigate("Profile")}
         >
           <View style={styles.contactItem}>
             <User size={16} color={colors.textSecondary} />
-            <Text style={styles.contactText}>{draft.senderFullName}</Text>
-          </View>
-          <View style={styles.contactItem}>
-            <Mail size={16} color={colors.textSecondary} />
-            <Text style={styles.contactText}>{draft.senderEmail}</Text>
+            <Text style={styles.contactText}>{contact.name || "Add your name in Profile"}</Text>
           </View>
           <View style={styles.contactItem}>
             <Phone size={16} color={colors.textSecondary} />
             <Text style={styles.contactText}>
-              {draft.senderPhoneCode} {draft.senderPhone}
+              {contact.phone ? `${contact.phoneCode} ${contact.phone}` : "Add your phone in Profile"}
             </Text>
           </View>
         </ReviewSection>

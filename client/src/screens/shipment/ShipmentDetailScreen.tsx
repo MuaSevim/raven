@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
 import { chatService } from '../../services/chatService';
 import type { Shipment } from '../../types/api';
-import { colors, spacing, borderRadius } from '../../theme';
+import { colors, spacing } from '../../theme';
 import SkeletonLoader from '../../components/home/SkeletonLoader';
 import { getCurrencySymbol, formatDate } from '../../utils/format';
 import { styles } from './ShipmentDetailScreen.styles';
@@ -161,17 +161,9 @@ export default function ShipmentDetailScreen() {
 
     try {
       const offer = await api.shipments.submitOffer(shipment.id, offerMessage.trim());
-      setUserOffer({ id: offer.id, status: 'PENDING', conversationId: (offer as any).conversationId });
-
-      // Get or create the conversation — backend returns the existing/new one
-      let conversationId: string | undefined;
-      try {
-        const convo = await api.conversations.create({
-          shipmentId: shipment.id,
-          recipientId: shipment.sender?.id,
-        });
-        conversationId = (convo as any).id;
-      } catch {}
+      // The server creates the conversation together with the offer
+      const conversationId = offer.conversationId;
+      setUserOffer({ id: offer.id, status: 'PENDING', conversationId });
 
       // Write the offer message to Firestore so the sender sees it in real-time
       if (conversationId) {
@@ -442,7 +434,11 @@ export default function ShipmentDetailScreen() {
                   <BadgeCheck size={14} color={colors.textPrimary} fill={colors.background} />
                 )}
               </View>
-              <Text style={styles.senderRole}>Member since 2025</Text>
+              {shipment.sender?.createdAt && (
+                <Text style={styles.senderRole}>
+                  Member since {new Date(shipment.sender.createdAt).getFullYear()}
+                </Text>
+              )}
             </View>
           </TouchableOpacity>
 
@@ -460,9 +456,24 @@ export default function ShipmentDetailScreen() {
                   </TouchableOpacity>
                 </>
               ) : (
-                <TouchableOpacity style={styles.primaryButton} onPress={openOfferModal}>
-                  <Text style={styles.primaryButtonText}>Make Offer</Text>
-                </TouchableOpacity>
+                <>
+                  {/* One tap: sends the default intro. The link lets you personalise it. */}
+                  <TouchableOpacity
+                    style={styles.primaryButton}
+                    onPress={handleMakeOffer}
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <ActivityIndicator color={colors.white} />
+                    ) : (
+                      <Text style={styles.primaryButtonText}>Offer to deliver</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.goToChatLink} onPress={openOfferModal}>
+                    <MessageCircle size={16} color={colors.textSecondary} />
+                    <Text style={styles.goToChatText}>Add a message first</Text>
+                  </TouchableOpacity>
+                </>
               )}
             </View>
           )}

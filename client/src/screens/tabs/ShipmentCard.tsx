@@ -3,7 +3,7 @@ import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Calendar, Package, FileText, Mail, Box, BadgeCheck } from "lucide-react-native";
 import type { Shipment } from "../../types/api";
-import { colors, borderRadius } from "../../theme";
+import { colors } from "../../theme";
 import SkeletonLoader from "../../components/home/SkeletonLoader";
 import { getCurrencySymbol, formatDate } from '../../utils/format';
 import { styles } from './DeliveriesTab.styles';

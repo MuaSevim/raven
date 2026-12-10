@@ -1,5 +1,5 @@
-import { StyleSheet, Image } from 'react-native';
-import { Upload } from 'lucide-react-native';
+import { StyleSheet } from 'react-native';
+
 import { colors, typography, spacing, borderRadius } from '../../theme';
 
 export const styles = StyleSheet.create({

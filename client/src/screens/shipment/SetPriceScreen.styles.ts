@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Info } from 'lucide-react-native';
+
 import { colors, typography, spacing, borderRadius } from '../../theme';
 
 export const styles = StyleSheet.create({
@@ -241,5 +241,18 @@ export const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     color: colors.accent,
     lineHeight: 20,
+  },
+  suggestion: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  suggestionText: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: typography.fontSize.sm,
+    color: colors.textPrimary,
   },
 });

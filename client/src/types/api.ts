@@ -94,6 +94,7 @@ export interface Shipment {
     lastName: string;
     avatar?: string | null;
     verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
+    createdAt?: string;
   };
   courierId?: string | null;
   courier?: {
@@ -120,6 +121,8 @@ export interface ShipmentOffer {
   estimatedDeliveryTime?: number;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED';
   createdAt: string;
+  /** Returned when an offer is created, so the chat can open immediately. */
+  conversationId?: string;
 }
 
 export interface ShipmentsResponse {

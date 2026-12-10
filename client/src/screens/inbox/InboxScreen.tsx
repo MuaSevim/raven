@@ -6,7 +6,7 @@ import { Package, Check, CheckCheck, MessageCircle, ChevronLeft } from 'lucide-r
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
 import type { Conversation } from '../../types/api';
-import { colors, typography, borderRadius } from '../../theme';
+import { colors, typography } from '../../theme';
 import SkeletonLoader from '../../components/home/SkeletonLoader';
 import { styles } from './InboxScreen.styles';
 

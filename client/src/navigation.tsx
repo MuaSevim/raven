@@ -43,9 +43,7 @@ import {
   PackageDetailsScreen,
   DeliveryWindowScreen,
   SetPriceScreen,
-  ContactDetailsScreen,
   ReviewShipmentScreen,
-  FinalizeDetailsScreen,
   DeliveryPostedScreen,
   ShipmentDetailScreen,
 } from "./screens/shipment";
@@ -87,9 +85,7 @@ export type RootStackParamList = {
   PackageDetails: undefined;
   DeliveryWindow: undefined;
   SetPrice: undefined;
-  ContactDetails: undefined;
   ReviewShipment: undefined;
-  FinalizeDetails: undefined;
   DeliveryPosted: { shipment?: { id: string } };
   ShipmentDetail: { shipmentId: string };
   ActivityDetail: { shipmentId: string };
@@ -217,9 +213,7 @@ export default function Navigation() {
             <Stack.Screen name="PackageDetails" component={PackageDetailsScreen} />
             <Stack.Screen name="DeliveryWindow" component={DeliveryWindowScreen} />
             <Stack.Screen name="SetPrice" component={SetPriceScreen} />
-            <Stack.Screen name="ContactDetails" component={ContactDetailsScreen} />
             <Stack.Screen name="ReviewShipment" component={ReviewShipmentScreen} />
-            <Stack.Screen name="FinalizeDetails" component={FinalizeDetailsScreen} />
             <Stack.Screen name="DeliveryPosted" component={DeliveryPostedScreen} />
             <Stack.Screen name="ShipmentDetail" component={ShipmentDetailScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />

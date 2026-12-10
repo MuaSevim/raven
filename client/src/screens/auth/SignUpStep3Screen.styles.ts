@@ -1,4 +1,4 @@
-import { StyleSheet, Modal } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { colors, typography, spacing, borderRadius, dimensions } from '../../theme';
 
 export const styles = StyleSheet.create({
