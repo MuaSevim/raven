@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { api } from '../utils/api';
 import { invalidateCache } from '../utils/cache';
 
+import { Button } from '../components/ui';
 interface VerificationStatusState {
   verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
   passport?: string | null;
@@ -77,13 +78,7 @@ export default function AccountStatusScreen() {
           <Text style={styles.cardDescription}>
             Required for identity verification and international deliveries.
           </Text>
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={() => navigation.navigate('UploadPassport')}
-          >
-            <Text style={styles.primaryButtonText}>Upload Document</Text>
-            <ChevronRight size={18} color={colors.textInverse} />
-          </TouchableOpacity>
+          <Button title="Upload Document" onPress={() => navigation.navigate('UploadPassport')} icon={<ChevronRight size={18} color={colors.textInverse} />} />
         </View>
 
         <View style={styles.card}>
@@ -99,12 +94,7 @@ export default function AccountStatusScreen() {
           <Text style={styles.cardDescription}>
             Your clear face photo is visible to travelers and senders.
           </Text>
-          <TouchableOpacity
-            style={styles.secondaryButton}
-            onPress={() => navigation.navigate('Profile')}
-          >
-            <Text style={styles.secondaryButtonText}>Update Picture</Text>
-          </TouchableOpacity>
+          <Button title="Update Picture" variant="outline" onPress={() => navigation.navigate('Profile')} />
         </View>
 
         <View style={styles.badgeRow}>

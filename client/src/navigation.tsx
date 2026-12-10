@@ -1,6 +1,6 @@
-import React, { useEffect, useCallback, useRef } from "react";
-import { ActivityIndicator, View, StyleSheet } from "react-native";
-import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
+import { useEffect, useCallback, useRef } from "react";
+import { View, StyleSheet } from 'react-native';
+import { NavigationContainer, DefaultTheme, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
 import * as Linking from "expo-linking";
@@ -14,7 +14,6 @@ import {
 } from "@expo-google-fonts/inter";
 import { useAuthStore } from "./store/useAuthStore";
 import {colors} from "./theme";
-
 // Screens
 import WelcomeScreen from "./screens/WelcomeScreen";
 import ProfileScreen from "./screens/ProfileScreen";
@@ -30,9 +29,6 @@ import {
   SignInScreen,
   SignUpStep1Screen,
   SignUpStep2Screen,
-  SignUpStep3Screen,
-  SignUpStep4Screen,
-  EmailVerificationWaitingScreen,
   ForgotPasswordScreen,
   EnterNewPasswordScreen,
 } from "./screens/auth";
@@ -50,17 +46,13 @@ import {
 
 // Chat Screen
 import { ChatScreen } from "./screens/chat";
-
 // Inbox Screen
 import { InboxScreen } from "./screens/inbox";
-
 // Payment Screens
 
 // Delivery Screens
-import { DeliveryTrackingScreen } from "./screens/delivery";
 // Tab Navigator
 import MainTabNavigator from "./navigation/MainTabNavigator";
-
 // Settings Screens
 import {
   AboutScreen,
@@ -68,14 +60,11 @@ import {
   HelpSupportScreen,
 } from "./screens/settings";
 import { auth } from "./services/firebaseConfig";
-
+import Loader from './components/ui/Loader';
 export type RootStackParamList = {
   SignIn: undefined;
   SignUpStep1: undefined;
   SignUpStep2: undefined;
-  SignUpStep3: undefined;
-  SignUpStep4: undefined;
-  EmailVerificationWaiting: { email?: string } | undefined;
   ForgotPassword: { email?: string } | undefined;
   EnterNewPassword: { oobCode: string };
   Welcome: undefined;
@@ -96,7 +85,6 @@ export type RootStackParamList = {
     recipientName?: string;
   };
   Inbox: undefined;
-  DeliveryTracking: { transactionId: string };
   Profile: undefined;
   UpdatePassword: undefined;
   Earnings: undefined;
@@ -112,11 +100,17 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Light, flat theme: the default theme paints grey behind screens, which shows as a dark flash on transitions
+const appTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: colors.background, card: colors.background, border: colors.border, primary: colors.textPrimary },
+};
+
 // Keep splash screen visible while loading fonts
 SplashScreen.preventAutoHideAsync();
 
 export default function Navigation() {
-  const { user, loading, setLoading } = useAuthStore();
+  const { user, loading } = useAuthStore();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const pendingUrlRef = useRef<string | null>(null);
 
@@ -127,12 +121,10 @@ export default function Navigation() {
     Inter_700Bold,
   });
 
+  // Reveal the app as soon as fonts are ready; the bird loader covers the wait for auth
   useEffect(() => {
-    // Set loading to false once fonts are ready
-    if (fontsLoaded) {
-      setLoading(false);
-    }
-  }, [fontsLoaded, setLoading]);
+    if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded]);
 
   const handleIncomingUrl = useCallback(
     (url: string) => {
@@ -174,37 +166,34 @@ export default function Navigation() {
   }, [handleIncomingUrl]);
 
   const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded && !loading) {
-      await SplashScreen.hideAsync();
-    }
-
     if (pendingUrlRef.current && navigationRef.isReady()) {
       handleIncomingUrl(pendingUrlRef.current);
       pendingUrlRef.current = null;
     }
-  }, [fontsLoaded, loading, handleIncomingUrl, navigationRef]);
+  }, [handleIncomingUrl, navigationRef]);
 
   if (!fontsLoaded || loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <Loader size="large" color={colors.textPrimary} />
       </View>
     );
   }
 
   const hasUser = Boolean(user);
-  const isVerified = Boolean(user?.emailVerified);
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={onLayoutRootView}>
+    <NavigationContainer ref={navigationRef} onReady={onLayoutRootView} theme={appTheme}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
+          animationDuration: 220,
+          contentStyle: { backgroundColor: colors.background },
           gestureEnabled: true,
         }}
       >
-        {hasUser && isVerified ? (
+        {hasUser ? (
           // Authenticated Stack
           <>
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
@@ -218,7 +207,6 @@ export default function Navigation() {
             <Stack.Screen name="ShipmentDetail" component={ShipmentDetailScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Inbox" component={InboxScreen} />
-            <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="UpdatePassword" component={UpdatePasswordScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
@@ -234,28 +222,12 @@ export default function Navigation() {
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
           </>
-        ) : hasUser && !isVerified ? (
-          // Email verification pending stack
-          <>
-            <Stack.Screen
-              name="EmailVerificationWaiting"
-              component={EmailVerificationWaitingScreen}
-            />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-            <Stack.Screen name="EnterNewPassword" component={EnterNewPasswordScreen} />
-          </>
         ) : (
           // Auth Stack
           <>
             <Stack.Screen name="SignIn" component={SignInScreen} />
             <Stack.Screen name="SignUpStep1" component={SignUpStep1Screen} />
             <Stack.Screen name="SignUpStep2" component={SignUpStep2Screen} />
-            <Stack.Screen name="SignUpStep3" component={SignUpStep3Screen} />
-            <Stack.Screen name="SignUpStep4" component={SignUpStep4Screen} />
-            <Stack.Screen
-              name="EmailVerificationWaiting"
-              component={EmailVerificationWaitingScreen}
-            />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <Stack.Screen name="EnterNewPassword" component={EnterNewPasswordScreen} />
             <Stack.Screen name="Welcome" component={WelcomeScreen} />

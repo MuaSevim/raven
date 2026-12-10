@@ -1,6 +1,7 @@
 // Location APIs for Countries, Cities, and Airports
 import axios from 'axios';
 import { normalizeText } from '../utils/text';
+import { CURATED_CITIES } from '../data/cities';
 
 // ============================================
 // Countries & Cities API (countriesnow.space)
@@ -47,6 +48,9 @@ export async function getAllCountries(): Promise<Country[]> {
 
 // Get cities by country (cached)
 export async function getCitiesByCountry(country: string): Promise<string[]> {
+  const curated = CURATED_CITIES[country];
+  if (curated) return curated;
+
   const key = country.toLowerCase();
   if (citiesCache[key]) return citiesCache[key];
 

@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import {Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert} from "react-native";
+import { useState } from "react";
+import { Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { confirmPasswordReset } from "firebase/auth";
@@ -9,6 +9,7 @@ import { colors, typography, spacing } from "../../theme";
 import { RootStackParamList } from "../../navigation";
 import { useAuthStore } from "../../store/useAuthStore";
 
+import { Alert } from '../../components/ui/Dialog';
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, "EnterNewPassword">;
   route: { params: { oobCode: string } };

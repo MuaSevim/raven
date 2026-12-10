@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebaseConfig';
 import { authApi } from '../../services/api';
-import { Input, Button } from '../../components/ui';
+import { Input, Button, LoadingOverlay } from '../../components/ui';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
@@ -83,15 +83,8 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
       }
 
       // Sign in directly with Firebase
-      const credential = await signInWithEmailAndPassword(auth, emailLower, password);
+      await signInWithEmailAndPassword(auth, emailLower, password);
       setFailedLoginAttempts(0);
-
-      if (!credential.user.emailVerified) {
-        // App.tsx auth listener handles routing automatically, 
-        // but just in case, we can clear the form
-        setEmail('');
-        setPassword('');
-      }
 
     } catch (error: any) {
       // Handle errors
@@ -207,7 +200,6 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
             <Button
               title="Continue"
               onPress={handleSignIn}
-              loading={isLoading}
               disabled={!isFormValid}
               style={styles.signInButton}
             />
@@ -231,6 +223,7 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay visible={isLoading} />
     </SafeAreaView>
   );
 }

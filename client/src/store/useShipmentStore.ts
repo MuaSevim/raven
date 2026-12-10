@@ -35,6 +35,11 @@ export interface ShipmentDraft {
   senderPhoneCode: string;
 }
 
+/** True once the user has typed or picked anything worth keeping. */
+export function isDraftDirty(d: ShipmentDraft): boolean {
+  return Boolean(d.originCity || d.destCity || d.content.trim() || d.weight || d.packageImageUri);
+}
+
 interface ShipmentStore {
   draft: ShipmentDraft;
   currentStep: number;

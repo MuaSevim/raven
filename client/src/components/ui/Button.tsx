@@ -1,19 +1,26 @@
-import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  ViewStyle,
-  TextStyle,
-} from 'react-native';
-import { colors, typography, spacing, borderRadius, dimensions } from '../../theme';
+import { ReactNode } from 'react';
+import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { colors, typography, spacing, borderRadius } from '../../theme';
+import Loader from './Loader';
+
+/**
+ * The one button of the app. Pill-shaped, one height scale, one type scale.
+ *   primary   black, the single main action on a screen
+ *   secondary soft grey, a quieter alternative
+ *   outline   bordered, neutral actions (cancel, update)
+ *   danger    bordered red, destructive actions
+ *   success   green, confirming a completed real-world step
+ *   ghost     text only
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'success' | 'ghost';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   style?: ViewStyle;
@@ -21,47 +28,65 @@ interface ButtonProps {
   fullWidth?: boolean;
 }
 
+const HEIGHT: Record<ButtonSize, number> = { sm: 40, md: 48, lg: 56 };
+
+const TONE: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
+  primary: { bg: colors.textPrimary, fg: colors.textInverse },
+  secondary: { bg: colors.backgroundSecondary, fg: colors.textPrimary },
+  outline: { bg: colors.transparent, fg: colors.textPrimary, border: colors.border },
+  danger: { bg: colors.transparent, fg: colors.error, border: colors.error },
+  success: { bg: colors.success, fg: colors.white },
+  ghost: { bg: colors.transparent, fg: colors.textPrimary },
+};
+
 export default function Button({
   title,
   onPress,
   variant = 'primary',
   size = 'lg',
+  icon,
   disabled = false,
   loading = false,
   style,
   textStyle,
   fullWidth = true,
 }: ButtonProps) {
-  const buttonStyles = [
-    styles.base,
-    styles[variant],
-    styles[`size_${size}`],
-    fullWidth && styles.fullWidth,
-    disabled && styles.disabled,
-    style,
-  ];
-
-  const textStyles = [
-    styles.text,
-    styles[`text_${variant}`],
-    styles[`textSize_${size}`],
-    disabled && styles.textDisabled,
-    textStyle,
-  ];
+  const tone = TONE[variant];
+  const inactive = disabled || loading;
 
   return (
     <TouchableOpacity
-      style={buttonStyles}
-      onPress={onPress}
-      disabled={disabled || loading}
       activeOpacity={0.8}
+      onPress={onPress}
+      disabled={inactive}
+      style={[
+        styles.base,
+        {
+          height: HEIGHT[size],
+          backgroundColor: disabled && variant === 'primary' ? colors.backgroundTertiary : tone.bg,
+          borderColor: tone.border,
+          borderWidth: tone.border ? 1 : 0,
+        },
+        fullWidth && styles.fullWidth,
+        disabled && variant !== 'primary' && styles.disabled,
+        style,
+      ]}
     >
       {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? colors.white : colors.primary}
-        />
+        <Loader color={tone.fg} />
       ) : (
-        <Text style={textStyles}>{title}</Text>
+        <>
+          {icon}
+          <Text
+            style={[
+              styles.text,
+              { color: disabled ? colors.textDisabled : tone.fg, fontSize: size === 'sm' ? typography.fontSize.sm : typography.fontSize.base },
+              textStyle,
+            ]}
+          >
+            {title}
+          </Text>
+        </>
       )}
     </TouchableOpacity>
   );
@@ -69,85 +94,14 @@ export default function Button({
 
 const styles = StyleSheet.create({
   base: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: borderRadius.lg,
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  
-  // Variants
-  primary: {
-    backgroundColor: colors.primary,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  secondary: {
-    backgroundColor: colors.backgroundSecondary,
-  },
-  outline: {
-    backgroundColor: colors.transparent,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ghost: {
-    backgroundColor: colors.transparent,
-  },
-  
-  // Sizes
-  size_sm: {
-    height: 40,
-    paddingHorizontal: spacing.md,
-  },
-  size_md: {
-    height: 48,
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.full,
   },
-  size_lg: {
-    height: dimensions.buttonHeight,
-    paddingHorizontal: spacing.xl,
-  },
-  
-  // Disabled
-  disabled: {
-    opacity: 0.5,
-  },
-  
-  // Text base
-  text: {
-    fontFamily: typography.fontFamily.semiBold,
-  },
-  
-  // Text variants
-  text_primary: {
-    color: colors.textInverse,
-  },
-  text_secondary: {
-    color: colors.textPrimary,
-  },
-  text_outline: {
-    color: colors.textPrimary,
-  },
-  text_ghost: {
-    color: colors.textPrimary,
-  },
-  
-  // Text sizes
-  textSize_sm: {
-    fontSize: typography.fontSize.sm,
-  },
-  textSize_md: {
-    fontSize: typography.fontSize.base,
-  },
-  textSize_lg: {
-    fontSize: typography.fontSize.base,
-  },
-  
-  textDisabled: {
-    color: colors.textDisabled,
-  },
+  fullWidth: { width: '100%' },
+  disabled: { opacity: 0.5 },
+  text: { fontFamily: typography.fontFamily.semiBold },
 });

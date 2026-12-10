@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Check, CheckCheck } from 'lucide-react-native';
 import { colors } from '../../theme';

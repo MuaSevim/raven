@@ -1,141 +1,36 @@
-import { storage } from './firebaseConfig';
-import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { api } from '../utils/api';
 
-const buildShipmentImagePath = (shipmentId: string, fileName: string) =>
-  `shipments/${shipmentId}/${fileName}`;
+/**
+ * One upload pipeline for every image in the app.
+ *
+ * The image is resized + compressed on the device, then sent to our own API,
+ * which stores it with the Firebase Admin SDK. This avoids client-side Storage
+ * rules and the Blob/fetch(file://) problems on React Native.
+ */
+export type UploadKind = 'avatar' | 'shipment' | 'passport';
 
-const buildAvatarImagePath = (userId: string, fileName: string) =>
-  `avatars/${userId}/${fileName}`;
-
-const buildVerificationDocumentPath = (userId: string, category: string, fileName: string) =>
-  `verification/${userId}/${category}/${fileName}`;
-
-const createFileName = (uri: string) => {
-  const baseName = uri.split('/').pop() || `image-${Date.now()}.jpg`;
-  const hasExtension = baseName.includes('.');
-  return hasExtension ? baseName : `${baseName}.jpg`;
+const PRESETS: Record<UploadKind, { width: number; quality: number }> = {
+  avatar: { width: 400, quality: 0.6 },
+  shipment: { width: 1000, quality: 0.6 },
+  passport: { width: 1600, quality: 0.75 },
 };
 
-const isImageFile = (uri: string) =>
-  /\.(jpe?g|png)$/i.test(uri.split('?')[0] || '');
-
-const fetchBlob = async (uri: string): Promise<Blob> => {
-  const response = await fetch(uri);
-  if (!response.ok) {
-    throw new Error('Unable to read image data for upload');
-  }
-  return response.blob();
-};
-
-const compressImage = async (uri: string, maxWidth: number, compress: number) => {
-  try {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: maxWidth } }],
-      {
-        compress,
-        format: ImageManipulator.SaveFormat.JPEG,
-      },
-    );
-    return result.uri;
-  } catch {
-    return uri;
-  }
-};
-
-export const uploadShipmentImage = async (
-  shipmentId: string,
-  imageUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(imageUri);
-  const storageRef = ref(storage, buildShipmentImagePath(shipmentId, fileName));
-  const optimizedUri = await compressImage(imageUri, 800, 0.5);
-  const blob = await fetchBlob(optimizedUri);
-
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
+export async function uploadImage(kind: UploadKind, uri: string): Promise<string> {
+  const { width, quality } = PRESETS[kind];
+  const result = await ImageManipulator.manipulateAsync(uri, [{ resize: { width } }], {
+    compress: quality,
+    format: ImageManipulator.SaveFormat.JPEG,
+    base64: true,
   });
-};
+  if (!result.base64) throw new Error('Could not read the selected image');
 
-export const uploadAvatarImage = async (
-  userId: string,
-  imageUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(imageUri);
-  const storageRef = ref(storage, buildAvatarImagePath(userId, fileName));
-  const optimizedUri = await compressImage(imageUri, 400, 0.5);
-  const blob = await fetchBlob(optimizedUri);
+  const { url } = await api.uploads.image(kind, result.base64);
+  return url;
+}
 
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
-  });
-};
-
-export const uploadVerificationDocument = async (
-  userId: string,
-  category: 'passport' | 'criminal-record',
-  fileUri: string,
-  onProgress?: (percent: number) => void,
-): Promise<string> => {
-  const fileName = createFileName(fileUri);
-  const storageRef = ref(storage, buildVerificationDocumentPath(userId, category, fileName));
-  const optimizedUri = isImageFile(fileUri)
-    ? await compressImage(fileUri, 1200, 0.7)
-    : fileUri;
-  const blob = await fetchBlob(optimizedUri);
-
-  return new Promise((resolve, reject) => {
-    const uploadTask = uploadBytesResumable(storageRef, blob);
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (!onProgress || snapshot.totalBytes === 0) {
-          return;
-        }
-        const percent = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-        onProgress(percent);
-      },
-      (error) => reject(error),
-      async () => {
-        const url = await getDownloadURL(uploadTask.snapshot.ref);
-        resolve(url);
-      },
-    );
-  });
-};
+// Kept as named helpers so call sites read clearly. The server derives the owner from the auth token.
+export const uploadAvatarImage = (_userId: string, uri: string) => uploadImage('avatar', uri);
+export const uploadShipmentImage = (_shipmentId: string, uri: string) => uploadImage('shipment', uri);
+export const uploadVerificationDocument = (_userId: string, _category: 'passport', uri: string) =>
+  uploadImage('passport', uri);

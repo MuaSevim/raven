@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert, Animated } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image, Animated } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapPin, Plane, Package, Calendar, DollarSign, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
+import { MapPin, Plane, Package, Calendar, Banknote, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { StepHeader } from "../../components/shipment/StepComponents";
 import { useShipmentStore } from "../../store/useShipmentStore";
@@ -12,7 +12,8 @@ import { uploadShipmentImage } from "../../services/storage";
 import { colors } from "../../theme";
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './ReviewShipmentScreen.styles';
-
+import Loader from '../../components/ui/Loader';
+import { Alert } from '../../components/ui/Dialog';
 const MONTHS = [
   "Jan",
   "Feb",
@@ -66,16 +67,13 @@ export default function ReviewShipmentScreen() {
 
   const [loading, setLoading] = useState(false);
   const [uploadProgress] = useState(new Animated.Value(0));
-  const [verificationStatus, setVerificationStatus] = useState<string | null>(null);
   // Sender contact comes from the profile, so there is nothing to type here
   const [contact, setContact] = useState({ name: "", phone: "", phoneCode: "" });
 
   const fetchVerification = async () => {
-    if (!user) return null;
+    if (!user) return;
     try {
       const data = await api.auth.me();
-      const status = data?.verificationStatus || null;
-      setVerificationStatus(status);
       if (data) {
         setContact({
           name: `${data.firstName ?? ""} ${data.lastName ?? ""}`.trim(),
@@ -83,10 +81,8 @@ export default function ReviewShipmentScreen() {
           phoneCode: data.phoneCode ?? "",
         });
       }
-      return status;
     } catch {
-      setVerificationStatus(null);
-      return null;
+      // contact stays empty; server still validates
     }
   };
 
@@ -94,25 +90,11 @@ export default function ReviewShipmentScreen() {
     fetchVerification();
   }, [user?.uid]);
 
-  const ensureVerified = async () => {
-    if (verificationStatus === 'verified') return true;
-    const status = await fetchVerification();
-    if (status !== 'verified') {
-      Alert.alert('Verification required', 'Please verify your account before creating a delivery.');
-      navigation.navigate('AccountStatus');
-      return false;
-    }
-    return true;
-  };
-
   const handlePublish = async () => {
     if (!user) {
       Alert.alert("Error", "You must be logged in to create a shipment");
       return;
     }
-
-    const ok = await ensureVerified();
-    if (!ok) return;
 
     const weightValue = parseFloat(draft.weight);
     const validationErrors: string[] = [];
@@ -155,14 +137,9 @@ export default function ReviewShipmentScreen() {
 
       let uploadedImageUrl = draft.packageImageUrl;
       if (!uploadedImageUrl && draft.packageImageUri) {
-        uploadedImageUrl = await uploadShipmentImage(
-          shipmentId,
-          draft.packageImageUri,
-          (percent) => uploadProgress.setValue(percent),
-        );
-      } else {
-        uploadProgress.setValue(100);
+        uploadedImageUrl = await uploadShipmentImage(shipmentId, draft.packageImageUri);
       }
+      uploadProgress.setValue(100);
 
       const shipmentData = {
         id: shipmentId,
@@ -228,7 +205,7 @@ export default function ReviewShipmentScreen() {
       <SafeAreaView style={styles.loadingContainer}>
         <View style={styles.loadingContent}>
           <View style={styles.loadingAnimation}>
-            <ActivityIndicator size="large" color={colors.textPrimary} />
+            <Loader size="large" color={colors.textPrimary} />
             <View style={styles.loadingCircle}>
               <Plane size={32} color={colors.textPrimary} strokeWidth={1.5} />
             </View>
@@ -352,7 +329,7 @@ export default function ReviewShipmentScreen() {
         {/* Price */}
         <ReviewSection
           icon={
-            <DollarSign size={20} color={colors.textPrimary} strokeWidth={2} />
+            <Banknote size={20} color={colors.textPrimary} strokeWidth={2} />
           }
           title="Your Offer"
           onEdit={() => navigateToStep("SetPrice")}

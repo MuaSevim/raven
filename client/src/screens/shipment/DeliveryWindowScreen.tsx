@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
 import {
   View,

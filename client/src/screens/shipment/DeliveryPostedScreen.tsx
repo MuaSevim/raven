@@ -1,7 +1,6 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MapPin, Calendar, DollarSign, User, Check } from 'lucide-react-native';
+import { MapPin, Calendar, Banknote, User, Check } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors, typography, spacing, borderRadius } from '../../theme';
@@ -80,7 +79,7 @@ export default function DeliveryPostedScreen() {
         
         <View style={styles.infoRow}>
           <View style={styles.iconContainer}>
-            <DollarSign size={20} color={colors.textPrimary} strokeWidth={1.5} />
+            <Banknote size={20} color={colors.textPrimary} strokeWidth={1.5} />
           </View>
           <View style={styles.infoContent}>
             <Text style={styles.infoLabel}>Your Offer</Text>

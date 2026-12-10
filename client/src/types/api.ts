@@ -94,7 +94,7 @@ export interface Shipment {
     lastName: string;
     avatar?: string | null;
     verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
-    createdAt?: string;
+    joinedAt?: string;
   };
   courierId?: string | null;
   courier?: {

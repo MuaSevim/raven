@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Upload } from 'lucide-react-native';
@@ -10,6 +10,8 @@ import { api } from '../utils/api';
 import { uploadVerificationDocument } from '../services/storage';
 import { invalidateCache } from '../utils/cache';
 
+import Button from '../components/ui/Button';
+import { Alert } from '../components/ui/Dialog';
 export default function UploadPassportScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
@@ -83,13 +85,7 @@ export default function UploadPassportScreen() {
           <Text style={styles.uploadSubtitle}>PNG or JPG up to 10MB</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.primaryButton, (!fileUri || uploading) && styles.primaryButtonDisabled]}
-          onPress={handleContinue}
-          disabled={!fileUri || uploading}
-        >
-          <Text style={styles.primaryButtonText}>{uploading ? 'Uploading...' : 'Continue'}</Text>
-        </TouchableOpacity>
+        <Button title="Continue" onPress={handleContinue} disabled={!fileUri} loading={uploading} />
       </View>
     </SafeAreaView>
   );

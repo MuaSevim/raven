@@ -6,7 +6,7 @@
 import { API_URL } from '../config';
 import { useAuthStore } from '../store/useAuthStore';
 import { auth } from '../services/firebaseConfig';
-import { withCache, invalidateCache } from './cache';
+import { withCache, invalidateCache, peekCached } from './cache';
 import type {User, AuthResponse, AuthMeResponse, CheckEmailResponse, Shipment, ShipmentOffer, ShipmentsResponse, ShipmentOffersResponse, Conversation, ConversationsResponse, ConversationDetailResponse, UnreadConversationsResponse, MessagesResponse, PaymentMethod, PaymentMethodsResponse, TransactionsResponse, PaymentHoldResponse, PaymentReleaseResponse, PaymentRefundResponse, Travel, TravelsResponse, UserProfileResponse, ApiError} from '../types/api';
 
 const DEFAULT_TIMEOUT = 30000;
@@ -148,6 +148,16 @@ const normalizeShipmentList = (
   response: ShipmentsResponse | Shipment[]
 ): ShipmentsResponse => (Array.isArray(response) ? { data: response } : response);
 
+function searchQuery(search: ShipmentSearch): string {
+  const query = new URLSearchParams();
+  Object.entries(search).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      query.set(key, String(value).trim());
+    }
+  });
+  return query.toString();
+}
+
 /** Filters accepted by GET /shipments (all optional; see the server DTO). */
 export interface ShipmentSearch {
   originCountry?: string;
@@ -158,9 +168,17 @@ export interface ShipmentSearch {
   from?: string;
   to?: string;
   sort?: 'relevance' | 'newest' | 'price' | 'weight' | 'date';
+  maxWeight?: number;
+  take?: number;
+  skip?: number;
 }
 
 export const api = {
+  uploads: {
+    image: (kind: 'avatar' | 'shipment' | 'passport', data: string) =>
+      apiRequest<{ url: string }>('/uploads/image', { method: 'POST', body: JSON.stringify({ kind, data }) }),
+  },
+
   // === AUTH ENDPOINTS ===
   auth: {
     signIn: (email: string, password: string) =>
@@ -174,6 +192,9 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       }),
+
+    /** Last known profile, if any, for instant paint. */
+    peekMe: () => peekCached<AuthMeResponse>('auth:me'),
 
     me: () =>
       withCache('auth:me', 60_000, () =>
@@ -230,14 +251,12 @@ export const api = {
       ),
 
     /** Open deliveries, filtered and ranked by the server. */
+    /** Last known result for this search (even if stale), for instant paint. */
+    peekAvailable: (search: ShipmentSearch = {}) =>
+      peekCached<ShipmentsResponse>(`shipments:available:${searchQuery(search)}`),
+
     getAvailableShipments: (search: ShipmentSearch = {}) => {
-      const query = new URLSearchParams();
-      Object.entries(search).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && String(value).trim() !== '') {
-          query.set(key, String(value).trim());
-        }
-      });
-      const qs = query.toString();
+      const qs = searchQuery(search);
       return withCache(`shipments:available:${qs}`, 45_000, () =>
         apiRequest<ShipmentsResponse | Shipment[]>(`/shipments${qs ? `?${qs}` : ''}`, { method: 'GET' })
           .then(normalizeShipmentList)

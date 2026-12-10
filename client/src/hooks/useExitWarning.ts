@@ -1,65 +1,41 @@
 import { useEffect, useCallback } from 'react';
-import { Alert, BackHandler } from 'react-native';
+import { BackHandler } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useShipmentStore } from '../store/useShipmentStore';
+import { useShipmentStore, isDraftDirty } from '../store/useShipmentStore';
+import { Alert } from '../components/ui/Dialog';
 
 /**
- * Hook that intercepts hardware back button and navigation gestures
- * during shipment creation flow. Shows a confirmation dialog before
- * discarding the draft.
- *
- * @param enabled - Set to false to temporarily disable the warning
+ * Guards the "post a delivery" flow. It only asks for confirmation when the user
+ * has actually entered something; an untouched flow closes silently.
+ * App-driven navigation (publishing, resets) is never intercepted.
  */
-export function useExitWarning(enabled = true) {
+export function useExitWarning() {
   const navigation = useNavigation<any>();
-  const { resetDraft } = useShipmentStore();
+  const resetDraft = useShipmentStore((s) => s.resetDraft);
 
-  const showExitAlert = useCallback(() => {
-    Alert.alert(
-      'Cancel Shipment?',
-      'Are you sure you want to exit? Your progress will be lost.',
-      [
-        { text: 'Keep Editing', style: 'cancel' },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => {
-            resetDraft();
-            // Navigate to the DeliveriesTab inside the MainTabs
-            navigation.navigate('MainTabs', { screen: 'DeliveriesTab' });
-          },
-        },
-      ]
-    );
+  const leave = useCallback(() => {
+    resetDraft();
+    navigation.navigate('MainTabs');
   }, [navigation, resetDraft]);
 
-  // Intercept Android hardware back button
+  /** Called by the X button and the hardware back button. */
+  const showExitAlert = useCallback(() => {
+    if (!isDraftDirty(useShipmentStore.getState().draft)) return leave();
+    Alert.alert('Discard this delivery?', 'What you entered so far will be lost.', [
+      { text: 'Discard', style: 'destructive', onPress: leave },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }, [leave]);
+
   useEffect(() => {
-    if (!enabled) return;
-
-    const onBackPress = () => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Within the flow, plain back moves one step; only guard when leaving would lose data on the first step.
+      if (navigation.canGoBack()) return false;
       showExitAlert();
-      return true; // Prevent default back behaviour
-    };
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-    return () => subscription.remove();
-  }, [enabled, showExitAlert]);
-
-  // Intercept navigation gestures (swipe-back on iOS, header back)
-  useEffect(() => {
-    if (!enabled) return;
-
-    const unsubscribe = navigation.addListener('beforeRemove', (e: any) => {
-      // Allow programmatic navigations (e.g. after successful submit)
-      if (e.data.action.type === 'NAVIGATE') return;
-
-      e.preventDefault();
-      showExitAlert();
+      return true;
     });
-
-    return unsubscribe;
-  }, [navigation, enabled, showExitAlert]);
+    return () => sub.remove();
+  }, [navigation, showExitAlert]);
 
   return { showExitAlert };
 }

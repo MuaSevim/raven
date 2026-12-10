@@ -1,16 +1,10 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ChevronRight,
   Shield,
+  ShieldCheck,
   HelpCircle,
   Info,
   LogOut,
@@ -19,6 +13,10 @@ import { useNavigation } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import { useAuthStore } from '../../store/useAuthStore';
 
+import Button from '../../components/ui/Button';
+import StatusChip from '../../components/ui/StatusChip';
+import { useVerificationStore } from '../../store/useVerificationStore';
+import { Alert } from '../../components/ui/Dialog';
 // =============================================================================
 // SUB-COMPONENTS
 // =============================================================================
@@ -28,9 +26,10 @@ interface SettingsItemProps {
   onPress: () => void;
   showBorder?: boolean;
   icon?: React.ReactNode;
+  right?: React.ReactNode;
 }
 
-function SettingsItem({ label, onPress, showBorder = true, icon }: SettingsItemProps) {
+function SettingsItem({ label, onPress, showBorder = true, icon, right }: SettingsItemProps) {
   return (
     <TouchableOpacity
       style={[styles.settingsItem, !showBorder && styles.noBorder]}
@@ -41,7 +40,10 @@ function SettingsItem({ label, onPress, showBorder = true, icon }: SettingsItemP
         {icon}
         <Text style={styles.itemLabel}>{label}</Text>
       </View>
-      <ChevronRight size={20} color={colors.textTertiary} />
+      <View style={styles.itemLeft}>
+        {right}
+        <ChevronRight size={20} color={colors.textTertiary} />
+      </View>
     </TouchableOpacity>
   );
 }
@@ -53,6 +55,7 @@ function SettingsItem({ label, onPress, showBorder = true, icon }: SettingsItemP
 export default function SettingsTab() {
   const navigation = useNavigation<any>();
   const { signOut: authSignOut } = useAuthStore();
+  const verificationStatus = useVerificationStore((s) => s.status);
 
   const handleSignOut = () => {
     Alert.alert(
@@ -82,8 +85,19 @@ export default function SettingsTab() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {/* Info & Legal */}
+        {/* Account */}
         <View style={styles.group}>
+          <SettingsItem
+            label="Identity verification"
+            icon={<ShieldCheck size={20} color={colors.textPrimary} />}
+            right={<StatusChip status={verificationStatus ?? 'unverified'} />}
+            onPress={() => navigation.navigate('AccountStatus')}
+            showBorder={false}
+          />
+        </View>
+
+        {/* Info & Legal */}
+        <View style={[styles.group, { marginTop: spacing.lg }]}>
           <SettingsItem
             label="Help & Support"
             icon={<HelpCircle size={20} color={colors.textPrimary} />}
@@ -103,14 +117,7 @@ export default function SettingsTab() {
         </View>
 
         {/* Sign Out */}
-        <TouchableOpacity
-          style={styles.signOutButton}
-          onPress={handleSignOut}
-          activeOpacity={0.7}
-        >
-          <LogOut size={20} color={colors.error} />
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </TouchableOpacity>
+        <Button title="Sign out" variant="danger" icon={<LogOut size={20} color={colors.error} />} onPress={handleSignOut} />
 
         {/* Version */}
         <Text style={styles.version}>Version 1.0.0</Text>

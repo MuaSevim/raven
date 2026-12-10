@@ -1,357 +1,217 @@
 import { useState, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Package, Plane, MessageCircle, Globe, MapPin, TrendingUp } from 'lucide-react-native';
+import { Package, Plane, MessageCircle, ChevronRight } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { colors, spacing } from '../../theme';
+import { colors, typography, spacing, borderRadius } from '../../theme';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
-import { ActivityItem, ActivitySkeleton } from '../../components/home';
-import type { Shipment, PaymentTransaction } from '../../types/api';
+import { peekCached } from '../../utils/cache';
+import type { Shipment } from '../../types/api';
 import { getCurrencySymbol } from '../../utils/format';
-import { styles } from './HomeTab.styles';
+import { ActivityItem } from '../../components/home';
+import { ShipmentCard } from '../../components/shipment/ShipmentCard';
+import { VerificationNotice } from '../../components/ui';
+import { useCachedLoad } from '../../hooks/useCachedLoad';
+import { useStartDelivery } from '../../hooks/useVerificationGate';
+import { useVerificationStore } from '../../store/useVerificationStore';
 
-// =============================================================================
-// TYPES
-// =============================================================================
+const ACTIVE = new Set(['OPEN', 'MATCHED', 'HANDED_OVER', 'ON_WAY']);
 
-interface ActivityData {
+interface Mine {
   id: string;
-  shipmentId: string;
-  type: 'shipment' | 'transaction' | 'offer';
-  status: string;
-  price: number;
-  currency: string;
-  origin: string;
-  destination: string;
-  ownerName: string;
-  isOwner: boolean;
-  createdAt: string;
+  shipment: Shipment;
+  mine: boolean;
 }
-
-// =============================================================================
-// HELPER FUNCTIONS
-// =============================================================================
-
-// =============================================================================
-// MAIN COMPONENT
-// =============================================================================
 
 export default function HomeTab() {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
+  const startDelivery = useStartDelivery();
+  const refreshVerification = useVerificationStore((s) => s.refresh);
+  const [noticeClosed, setNoticeClosed] = useState(false);
 
-  const [activeItems, setActiveItems] = useState<ActivityData[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [needsVerification, setNeedsVerification] = useState(false);
-  const hasData = activeItems.length > 0 || !loading;
+  const profile = useCachedLoad(
+    () => api.auth.peekMe(),
+    () => api.auth.me(),
+    [user?.uid],
+  );
+  const firstName = profile.data?.firstName;
 
-  const handleCreateShipment = () => {
-    if (needsVerification) {
-      Alert.alert('Verification required', 'Please verify your account to create a delivery.');
-      navigation.navigate('AccountStatus');
-      return;
-    }
-    navigation.navigate('SetRoute');
-  };
-
-  // Fetch dashboard data
-  const fetchDashboard = useCallback(async () => {
-    if (!user) return;
-
-    try {
-      const [shipmentsRes, deliveringRes, transactionsRes, offersRes, unreadRes, profileRes] = await Promise.all([
-        api.shipments.getMyShipments(),
-        api.shipments.getMyDeliveries(),
-        api.payments.getTransactions(),
-        api.shipments.getMyOffers(), // Fixed: Now correctly calls getMyOffers
-        api.conversations.getUnread(),
-        api.auth.me(),
-      ]);
-
-      // Process shipments
-      const shipments = shipmentsRes.data || [];
-
-      // Calculate 2 days ago for filtering recently delivered
-      const twoDaysAgo = new Date();
-      twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-
-      const shipmentItems: ActivityData[] = shipments
-        .filter((s: Shipment) => {
-          // Always exclude CANCELLED
-          if (s.status === 'CANCELLED') return false;
-
-          // Include DELIVERED/COMPLETED only if delivered within last 2 days
-          if (s.status === 'COMPLETED') {
-            const deliveredAt = new Date(s.updatedAt);
-            return deliveredAt >= twoDaysAgo;
-          }
-
-          // Include ALL other statuses: OPEN, MATCHED, IN_TRANSIT, etc.
-          // This intentionally includes future-dated shipments (OPEN/MATCHED with dateStart in the future)
-          return true;
-        })
-        .map((s: Shipment) => ({
-          id: s.id,
-          shipmentId: s.id,
-          type: 'shipment' as const,
-          status: s.status,
-          price: s.price,
-          currency: s.currency,
-          origin: s.originCity || s.departure?.location || 'Unknown',
-          destination: s.destCity || s.destination?.location || 'Unknown',
-          ownerName: `${s.sender?.firstName || ''} ${s.sender?.lastName || ''}`.trim() || 'You',
-          isOwner: true,
-          createdAt: s.createdAt,
-        }));
-
-      // Process courier deliveries (shipments where user is courier)
-      const delivering = deliveringRes.data || [];
-      const deliveringItems: ActivityData[] = delivering
-        .filter((s: Shipment) => {
-          // Always exclude CANCELLED
-          if (s.status === 'CANCELLED') return false;
-
-          // Include DELIVERED if delivered within last 2 days
-          if (s.status === 'COMPLETED') {
-            const deliveredAt = new Date(s.updatedAt);
-            return deliveredAt >= twoDaysAgo;
-          }
-
-          // Include all other active statuses
-          return true;
-        })
-        .map((s: Shipment) => ({
-          id: `courier-${s.id}`,
-          shipmentId: s.id,
-          type: 'shipment' as const,
-          status: s.status,
-          price: s.price,
-          currency: s.currency,
-          origin: s.originCity || s.departure?.location || 'Unknown',
-          destination: s.destCity || s.destination?.location || 'Unknown',
-          ownerName: `${s.sender?.firstName || ''} ${s.sender?.lastName || ''}`.trim() || 'Unknown',
-          isOwner: false, // User is courier, not owner
-          createdAt: s.createdAt,
-        }));
-
-      // Process transactions
-      const transactions = transactionsRes.data || [];
-      const transactionItems: ActivityData[] = transactions
-        .filter((t: PaymentTransaction) => t.status === 'HELD' || t.status === 'RELEASED')
-        .map((t: PaymentTransaction) => ({
-          id: t.id,
-          shipmentId: t.shipmentId || '',
-          type: 'transaction' as const,
-          status: t.status === 'RELEASED' ? 'COMPLETED' : 'IN_PROGRESS',
-          price: t.amount,
-          currency: t.currency,
-          origin: 'Unknown',
-          destination: 'Unknown',
-          ownerName: 'Transaction',
-          isOwner: true,
-          createdAt: t.createdAt,
-        }));
-
-      // Process offers - shipments where user made an offer
-      // For now, we'll use an empty array since this API differs
-      const offerItems: ActivityData[] = [];
-
-      // Merge and sort by creation date (newest first)
-      // Use a Set to deduplicate by shipmentId (in case same shipment appears in multiple lists)
-      const seenShipmentIds = new Set<string>();
-      const allItems = [...shipmentItems, ...deliveringItems, ...transactionItems, ...offerItems]
-        .filter(item => {
-          if (item.shipmentId && seenShipmentIds.has(item.shipmentId)) {
-            return false;
-          }
-          if (item.shipmentId) {
-            seenShipmentIds.add(item.shipmentId);
-          }
-          return true;
-        })
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-      setActiveItems(allItems);
-
-      // Unread count
-      setUnreadCount(unreadRes.unreadCount || 0);
-
-      // Verification banner
-      const isVerified = profileRes?.verificationStatus === 'verified';
-      setNeedsVerification(!isVerified);
-
-    } catch (err: Error | unknown) {
-      console.error('Error fetching dashboard:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [user]);
-
-  useFocusEffect(
-    useCallback(() => {
-      // On first load show skeleton; subsequent focuses show stale data + silently refresh
-      if (activeItems.length === 0) {
-        setLoading(true);
-      }
-      fetchDashboard();
-    }, [fetchDashboard])
+  // My shipments + the ones I am carrying, merged
+  const activity = useCachedLoad<Mine[]>(
+    () => {
+      const sent = peekCached<{ data?: Shipment[] }>('shipments:my:sent');
+      const carrying = peekCached<{ data?: Shipment[] }>('shipments:my:delivering');
+      if (!sent && !carrying) return undefined;
+      return merge(sent?.data ?? [], carrying?.data ?? []);
+    },
+    async () => {
+      const [sent, carrying] = await Promise.all([api.shipments.getMyShipments(), api.shipments.getMyDeliveries()]);
+      return merge(sent.data ?? [], carrying.data ?? []);
+    },
+    [user?.uid],
   );
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    fetchDashboard();
+  const nearby = useCachedLoad(
+    () => api.shipments.peekAvailable({ sort: 'date', take: 6 }),
+    () => api.shipments.getAvailableShipments({ sort: 'date', take: 6 }),
+    [user?.uid],
+  );
+
+  const unread = useCachedLoad(
+    () => undefined as { unreadCount: number } | undefined,
+    () => api.conversations.getUnread(),
+    [user?.uid],
+  );
+
+  // Quiet refresh when coming back to this tab; never flips to a loading state
+  useFocusEffect(
+    useCallback(() => {
+      refreshVerification();
+      activity.reload();
+      nearby.reload();
+      unread.reload();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
+  const refreshing = activity.refreshing || nearby.refreshing;
+  const onRefresh = () => {
+    activity.refresh();
+    nearby.refresh();
+    unread.refresh();
+    refreshVerification();
   };
+
+  const mine = (activity.data ?? []).slice(0, 3);
+  const soon = (nearby.data?.data ?? []).filter((s) => s.sender?.id !== user?.uid).slice(0, 5);
+  const unreadCount = unread.data?.unreadCount ?? 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.textPrimary} />
-        }
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />}
       >
-        {/* Header: Logo + Avatar + Inbox */}
-        <View style={styles.header}>
-          <View style={styles.logoContainer}>
-            <Text style={styles.logoText}>Raven</Text>
+        {!noticeClosed && (
+          <View style={[styles.block, { marginTop: spacing.sm, marginBottom: spacing.sm }]}>
+            <VerificationNotice onDismiss={() => setNoticeClosed(true)} />
           </View>
-          <View style={styles.headerRight}>
-            <TouchableOpacity
-              style={styles.avatarButton}
-              onPress={() => navigation.navigate('Profile')}
-              activeOpacity={0.7}
-            >
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.inboxButton} onPress={() => navigation.navigate('Inbox')}>
-              <MessageCircle size={22} color={colors.textPrimary} strokeWidth={1.5} />
-              {unreadCount > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {needsVerification && (
-          <TouchableOpacity
-            style={styles.verifyBanner}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('AccountStatus')}
-          >
-            <Text style={styles.verifyBannerText}>Please verify your account</Text>
-            <View style={styles.verifyDot} />
-          </TouchableOpacity>
         )}
 
-        {/* Explore Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Explore</Text>
-          <TouchableOpacity
-            style={styles.ctaCard}
-            activeOpacity={0.8}
-            onPress={handleCreateShipment}
-          >
-            <View style={{ marginRight: spacing.md }}>
-              <Package size={28} color={colors.textPrimary} strokeWidth={1.5} />
-            </View>
-            <View style={styles.ctaContent}>
-              <Text style={styles.ctaTitle}>Deliver a package</Text>
-              <Text style={styles.ctaSubtitle}>Match with a trusted passenger</Text>
-            </View>
+        <View style={styles.header}>
+          <Text style={styles.logo}>Raven</Text>
+          <TouchableOpacity style={styles.inbox} onPress={() => navigation.navigate('Inbox')} accessibilityLabel="Messages">
+            <MessageCircle size={22} color={colors.textPrimary} strokeWidth={1.5} />
+            {unreadCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
-        {/* Top Routes */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Popular Routes</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.routesScroll}>
-            {[
-              { from: 'Berlin', to: 'Istanbul' },
-              { from: 'New York', to: 'London' },
-              { from: 'Paris', to: 'Dubai' },
-              { from: 'Tokyo', to: 'Seoul' },
-            ].map((route, i) => (
-              <View key={i} style={styles.routeChip}>
-                <MapPin size={12} color={colors.textSecondary} />
-                <Text style={styles.routeText}>{route.from}</Text>
-                <Plane size={10} color={colors.textTertiary} />
-                <Text style={styles.routeText}>{route.to}</Text>
-              </View>
-            ))}
-          </ScrollView>
+        <Text style={styles.greeting}>{firstName ? `Hi, ${firstName}` : 'Welcome'}</Text>
+        <Text style={styles.sub}>Send something across the border, or earn on your next trip.</Text>
+
+        <View style={styles.tiles}>
+          <TouchableOpacity style={[styles.tile, styles.tilePrimary]} onPress={startDelivery} activeOpacity={0.85}>
+            <Package size={26} color={colors.textInverse} strokeWidth={1.75} />
+            <Text style={[styles.tileTitle, { color: colors.textInverse }]}>Send a package</Text>
+            <Text style={[styles.tileSub, { color: colors.onDarkMuted }]}>Post in under a minute</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.tile} onPress={() => navigation.navigate('DeliveriesTab')} activeOpacity={0.85}>
+            <Plane size={26} color={colors.textPrimary} strokeWidth={1.75} />
+            <Text style={styles.tileTitle}>Carry a package</Text>
+            <Text style={styles.tileSub}>Earn on your trip</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Your Activities Section */}
+        {mine.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Your activity</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Activities')} style={styles.seeAll}>
+                <Text style={styles.seeAllText}>See all</Text>
+                <ChevronRight size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <View style={{ gap: spacing.sm }}>
+              {mine.map(({ id, shipment: s, mine: isMine }) => (
+                <ActivityItem
+                  key={id}
+                  origin={s.originCity ?? ''}
+                  destination={s.destCity ?? ''}
+                  status={s.status}
+                  price={`${getCurrencySymbol(s.currency)}${s.price}`}
+                  ownerName={isMine ? 'Your delivery' : `${s.sender?.firstName ?? ''} ${s.sender?.lastName ?? ''}`.trim()}
+                  onPress={() =>
+                    navigation.navigate(s.status === 'OPEN' && !isMine ? 'ShipmentDetail' : 'ActivityDetail', { shipmentId: s.id })
+                  }
+                />
+              ))}
+            </View>
+          </View>
+        )}
+
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Your Activities</Text>
-            {!loading && activeItems.length > 3 && (
-              <TouchableOpacity onPress={() => navigation.navigate('Activities')}>
-                <Text style={styles.seeAll}>See all</Text>
-              </TouchableOpacity>
-            )}
+            <Text style={styles.sectionTitle}>Leaving soon</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('DeliveriesTab')} style={styles.seeAll}>
+              <Text style={styles.seeAllText}>See all</Text>
+              <ChevronRight size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
           </View>
-
-          {loading ? (
-            <>
-              <ActivitySkeleton />
-              <ActivitySkeleton />
-            </>
-          ) : activeItems.length > 0 ? (
-            activeItems.slice(0, 3).map((item) => (
-              <ActivityItem
-                key={item.id}
-                origin={item.origin}
-                destination={item.destination}
-                status={item.status}
-                price={`${getCurrencySymbol(item.currency)}${item.price}`}
-                ownerName={item.isOwner ? 'Your Delivery' : item.ownerName}
-                onPress={() => {
-                  if (item.status === 'OPEN' || item.status === 'OFFER_MADE') {
-                    navigation.navigate('ShipmentDetail', { shipmentId: item.shipmentId });
-                  } else {
-                    navigation.navigate('ActivityDetail', { shipmentId: item.shipmentId });
-                  }
-                }}
-              />
-            ))
-          ) : (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyTitle}>No active deliveries</Text>
+          {soon.length > 0 ? (
+            <View style={{ gap: spacing.md }}>
+              {soon.map((s) => (
+                <ShipmentCard key={s.id} shipment={s} onPress={() => navigation.navigate('ShipmentDetail', { shipmentId: s.id })} />
+              ))}
             </View>
+          ) : (
+            !nearby.loading && <Text style={styles.empty}>No open deliveries right now. Check back soon.</Text>
           )}
         </View>
-
-        {/* Platform Stats */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Platform Insights</Text>
-          <View style={styles.statsGrid}>
-            <View style={styles.statCard}>
-              <Globe size={18} color={colors.textPrimary} strokeWidth={1.5} />
-              <Text style={styles.statValue}>1,240+</Text>
-              <Text style={styles.statLabel}>Active Routes</Text>
-            </View>
-            <View style={styles.statCard}>
-              <Package size={18} color={colors.textPrimary} strokeWidth={1.5} />
-              <Text style={styles.statValue}>450</Text>
-              <Text style={styles.statLabel}>Deliveries Today</Text>
-            </View>
-            <View style={styles.statCard}>
-              <TrendingUp size={18} color={colors.textPrimary} strokeWidth={1.5} />
-              <Text style={styles.statValue}>99.2%</Text>
-              <Text style={styles.statLabel}>Success Rate</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.bottomPadding} />
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+function merge(sent: Shipment[], carrying: Shipment[]): Mine[] {
+  const seen = new Set<string>();
+  const out: Mine[] = [];
+  const add = (s: Shipment, mine: boolean) => {
+    if (seen.has(s.id) || !ACTIVE.has(s.status)) return;
+    seen.add(s.id);
+    out.push({ id: `${mine ? 'm' : 'c'}-${s.id}`, shipment: s, mine });
+  };
+  sent.forEach((s) => add(s, true));
+  carrying.forEach((s) => add(s, false));
+  return out.sort((a, b) => new Date(b.shipment.createdAt).getTime() - new Date(a.shipment.createdAt).getTime());
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
+  logo: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize.xl, letterSpacing: 1, color: colors.textPrimary },
+  inbox: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.backgroundSecondary, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { color: colors.white, fontSize: 10, fontFamily: typography.fontFamily.bold },
+  greeting: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['3xl'], color: colors.textPrimary, marginTop: spacing.sm },
+  sub: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginTop: spacing.xs },
+  block: { marginTop: spacing.lg },
+  tiles: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
+  tile: { flex: 1, backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.xl, padding: spacing.md, gap: spacing.xs, minHeight: 124, justifyContent: 'flex-end' },
+  tilePrimary: { backgroundColor: colors.textPrimary },
+  tileTitle: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize.lg, color: colors.textPrimary, marginTop: spacing.sm },
+  tileSub: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary },
+  section: { marginTop: spacing.xl },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  sectionTitle: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize.xl, color: colors.textPrimary },
+  seeAll: { flexDirection: 'row', alignItems: 'center' },
+  seeAllText: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textSecondary },
+  empty: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary },
+});
