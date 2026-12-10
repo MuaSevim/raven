@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Lock, Eye, EyeOff } from 'lucide-react-native';
@@ -7,6 +7,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import Loader from '../components/ui/Loader';
+import { Alert } from '../components/ui/Dialog';
 export default function UpdatePasswordScreen() {
     const navigation = useNavigation<any>();
     const { user } = useAuthStore();

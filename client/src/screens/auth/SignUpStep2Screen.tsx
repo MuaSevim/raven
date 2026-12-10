@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Keyboard } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { auth } from '../../services/firebaseConfig';
-import { Input, Button, Header, ProgressIndicator } from '../../components/ui';
-import { colors, typography, spacing } from '../../theme';
+import { Input, Button, Header, ProgressIndicator, PlaceSheet, LoadingOverlay } from '../../components/ui';
+import { MapPin, ChevronDown } from 'lucide-react-native';
+import { colors, typography, spacing, borderRadius } from '../../theme';
+import type { Place } from '../../data/places';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
 import { authApi } from '../../services/api';
@@ -47,6 +49,8 @@ export default function SignUpStep2Screen({ navigation }: Props) {
   const [birthError, setBirthError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const [place, setPlace] = useState<Place | null>(null);
+  const [pickingPlace, setPickingPlace] = useState(false);
 
   const valid = firstName.trim().length >= 2 && lastName.trim().length >= 2 && birth.replace(/\D/g, '').length === 8;
 
@@ -66,6 +70,8 @@ export default function SignUpStep2Screen({ navigation }: Props) {
         birthDay: parsed.day,
         birthMonth: parsed.month,
         birthYear: parsed.year,
+        country: place?.country,
+        city: place?.city || undefined,
       });
       // Signing in flips the navigator into the app; no manual navigation.
       const cred = await signInWithEmailAndPassword(auth, data.email, data.password);
@@ -101,12 +107,32 @@ export default function SignUpStep2Screen({ navigation }: Props) {
             maxLength={14}
             error={birthError}
           />
+          <View style={{ gap: spacing.xs }}>
+            <Text style={styles.fieldLabel}>Where are you based? <Text style={styles.optional}>(optional)</Text></Text>
+            <TouchableOpacity style={styles.placeField} onPress={() => setPickingPlace(true)} activeOpacity={0.8}>
+              <MapPin size={18} color={colors.textTertiary} />
+              <Text style={[styles.placeText, !place && { color: colors.placeholder }]}>
+                {place ? (place.city ? `${place.city}, ${place.country}` : place.country) : 'Search a city'}
+              </Text>
+              <ChevronDown size={18} color={colors.textTertiary} />
+            </TouchableOpacity>
+            <Text style={styles.hint}>We use this to show deliveries near you first.</Text>
+          </View>
           {submitError ? <Text style={styles.error}>{submitError}</Text> : null}
         </ScrollView>
         <View style={styles.footer}>
-          <Button title="Create account" onPress={submit} disabled={!valid} loading={loading} fullWidth />
+          <Button title="Create account" onPress={submit} disabled={!valid} fullWidth />
         </View>
       </KeyboardAvoidingView>
+      <PlaceSheet
+        visible={pickingPlace}
+        title="Where are you based?"
+        allowClear
+        onClear={() => setPlace(null)}
+        onSelect={setPlace}
+        onClose={() => setPickingPlace(false)}
+      />
+      <LoadingOverlay visible={loading} />
     </SafeAreaView>
   );
 }
@@ -118,4 +144,9 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginBottom: spacing.md },
   error: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.error },
   footer: { padding: spacing.lg },
+  fieldLabel: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textPrimary },
+  optional: { fontFamily: typography.fontFamily.regular, color: colors.textTertiary },
+  placeField: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, height: 52 },
+  placeText: { flex: 1, fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textPrimary },
+  hint: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.xs, color: colors.textTertiary },
 });

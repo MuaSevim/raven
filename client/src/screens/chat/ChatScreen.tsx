@@ -1,7 +1,7 @@
 import {useState, useRef} from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Alert, Modal } from 'react-native';
+import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Send, Info, Check, CheckCheck, CheckCircle, CreditCard, Minus, Plus } from 'lucide-react-native';
+import { ArrowLeft, Send, Info, Check, CheckCheck, Minus, Plus } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
@@ -14,6 +14,8 @@ import { ActionCard } from './ActionCard';
 import { styles } from './ChatScreen.styles';
 import Loader from '../../components/ui/Loader';
 import Button from '../../components/ui/Button';
+import { Alert } from '../../components/ui/Dialog';
+import Sheet from '../../components/ui/Sheet';
 // ─── Types ──────────────────────────────────────────────────────────────
 
 // ─── Main Component ─────────────────────────────────────────────────────
@@ -38,14 +40,14 @@ export default function ChatScreen() {
 
   const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [showMatchModal, setShowMatchModal] = useState(false);
-  const [matching, setMatching] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   // Counter-offer state
   const [showCounterModal, setShowCounterModal] = useState(false);
   const [counterOfferId, setCounterOfferId] = useState<string | null>(null);
   const [counterPrice, setCounterPrice] = useState(0);
+  // Step is ~5% of the listed price, rounded to a tidy number
+  const counterStep = Math.max(5, Math.round(((conversation?.shipment?.price || 100) * 0.05) / 5) * 5);
 
   // ── Send message via Firestore (optimistic UI) ──
   const handleSend = async () => {
@@ -165,42 +167,6 @@ export default function ChatScreen() {
       Alert.alert('Error', err?.message || 'Failed to confirm delivery');
     } finally {
       setActionLoading(false);
-    }
-  };
-
-  // ── Match handler (unchanged — PG + payment flow) ──
-  const handleMatch = async () => {
-    if (!user || !conversation) return;
-    setMatching(true);
-
-    try {
-      await api.payments.holdPayment(
-        conversation.shipment?.id || '',
-        conversation.otherUser?.id || ''
-      );
-
-      // Send system message to Firestore
-      await chatService.sendMessage(conversation.id, {
-        senderId: 'system',
-        text: `🎉 Match confirmed! Agreed price: ${getCurrencySymbol(conversation.shipment?.currency || 'USD')}${conversation.shipment?.price || 0}. Please pay each other directly.`,
-        type: 'SYSTEM',
-      });
-
-      // Also update PG
-      await api.conversations.sendMessage(
-        conversation.id,
-        `🎉 Match confirmed! Please pay each other directly.`
-      );
-
-      setShowMatchModal(false);
-      await fetchConversationMeta();
-      Alert.alert('Success', 'Match confirmed! Arrange payment directly with your courier.');
-    } catch (err: Error | unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to process match';
-      console.error('Error matching:', err);
-      Alert.alert('Error', errorMessage);
-    } finally {
-      setMatching(false);
     }
   };
 
@@ -397,106 +363,22 @@ export default function ChatScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      {/* Match Confirmation Modal */}
-      <Modal
-        visible={showMatchModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowMatchModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalIcon}>
-              <CheckCircle size={48} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.modalTitle}>Confirm Match</Text>
-            <Text style={styles.modalDescription}>
-              You're about to match with {otherUserName} for this delivery.
-            </Text>
-
-            <View style={styles.modalPriceBox}>
-              <CreditCard size={20} color={colors.textSecondary} />
-              <View>
-                <Text style={styles.modalPriceLabel}>Payment will be held</Text>
-                <Text style={styles.modalPriceValue}>
-                  {getCurrencySymbol(conversation?.shipment?.currency || 'USD')}
-                  {conversation?.shipment?.price || 0}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.modalNote}>
-              Pay the passenger directly once you confirm delivery.
-            </Text>
-
-            <View style={styles.modalButtons}>
-              <Button title="Cancel" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} onPress={() => setShowMatchModal(false)} disabled={matching} />
-              <Button title="Confirm match" size="md" fullWidth={false} style={{ flex: 1 }} onPress={handleMatch} loading={matching} />
-            </View>
-          </View>
+      <Sheet visible={showCounterModal} title="Counter offer" onClose={() => setShowCounterModal(false)}>
+        <Text style={styles.counterModalDesc}>Propose a different price for this delivery.</Text>
+        <View style={styles.counterPriceDisplay}>
+          <Text style={styles.counterPriceSymbol}>{getCurrencySymbol(conversation?.shipment?.currency || 'TRY')}</Text>
+          <Text style={styles.counterPriceValue}>{counterPrice}</Text>
         </View>
-      </Modal>
-
-      {/* Counter Offer Modal */}
-      <Modal
-        visible={showCounterModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCounterModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.counterModalContent}>
-            <View style={styles.counterModalHandle} />
-            <Text style={styles.counterModalTitle}>Counter Offer</Text>
-            <Text style={styles.counterModalDesc}>
-              Propose a different price for this delivery.
-            </Text>
-
-            {/* Price Display */}
-            <View style={styles.counterPriceDisplay}>
-              <Text style={styles.counterPriceSymbol}>
-                {getCurrencySymbol(conversation?.shipment?.currency || 'USD')}
-              </Text>
-              <Text style={styles.counterPriceValue}>{counterPrice}</Text>
-            </View>
-
-            {/* Price Controls */}
-            <View style={styles.counterPriceControls}>
-              <TouchableOpacity
-                style={styles.counterPriceBtn}
-                onPress={() => setCounterPrice(p => Math.max(5, p - 5))}
-              >
-                <Minus size={20} color={colors.textPrimary} />
-              </TouchableOpacity>
-
-              <View style={styles.counterSliderTrack}>
-                <View style={[
-                  styles.counterSliderFill,
-                  { width: `${Math.min(100, ((counterPrice - 5) / 95) * 100)}%` }
-                ]} />
-              </View>
-
-              <TouchableOpacity
-                style={styles.counterPriceBtn}
-                onPress={() => setCounterPrice(p => Math.min(100, p + 5))}
-              >
-                <Plus size={20} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.counterPriceRange}>
-              <Text style={styles.counterPriceRangeText}>$5</Text>
-              <Text style={styles.counterPriceRangeText}>$100</Text>
-            </View>
-
-            {/* Buttons */}
-            <View style={styles.modalButtons}>
-              <Button title="Cancel" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} onPress={() => setShowCounterModal(false)} disabled={actionLoading} />
-              <Button title="Send offer" size="md" fullWidth={false} style={{ flex: 1 }} onPress={handleSubmitCounterOffer} loading={actionLoading} />
-            </View>
-          </View>
+        <View style={[styles.counterPriceControls, { justifyContent: 'center', gap: 32 }]}>
+          <TouchableOpacity style={styles.counterPriceBtn} onPress={() => setCounterPrice((p) => Math.max(counterStep, p - counterStep))}>
+            <Minus size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.counterPriceBtn} onPress={() => setCounterPrice((p) => p + counterStep)}>
+            <Plus size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
-      </Modal>
+        <Button title="Send offer" onPress={handleSubmitCounterOffer} loading={actionLoading} />
+      </Sheet>
     </SafeAreaView>
   );
 }

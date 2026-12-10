@@ -16,11 +16,13 @@ const store = new Map<string, CacheEntry<any>>();
 export function getCached<T>(key: string): T | undefined {
   const entry = store.get(key);
   if (!entry) return undefined;
-  if (Date.now() > entry.expiresAt) {
-    store.delete(key);
-    return undefined;
-  }
+  if (Date.now() > entry.expiresAt) return undefined; // stale: still available through peekCached
   return entry.data as T;
+}
+
+/** Last known value even if expired. Lets screens paint instantly, then refresh quietly. */
+export function peekCached<T>(key: string): T | undefined {
+  return store.get(key)?.data as T | undefined;
 }
 
 /**

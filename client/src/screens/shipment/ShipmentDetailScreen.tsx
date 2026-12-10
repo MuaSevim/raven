@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, type ComponentRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Modal, Alert, KeyboardAvoidingView, Platform, Keyboard, Animated, Dimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, X, BadgeCheck, Package, Calendar, MessageCircle, Scale } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, Package, Calendar, MessageCircle, Scale } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
@@ -14,6 +14,8 @@ import { styles } from './ShipmentDetailScreen.styles';
 import { useVerificationGate } from '../../hooks/useVerificationGate';
 
 import Button from '../../components/ui/Button';
+import { Alert } from '../../components/ui/Dialog';
+import Sheet from '../../components/ui/Sheet';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -48,8 +50,6 @@ export default function ShipmentDetailScreen() {
   const requireVerified = useVerificationGate();
 
   // Animated values for smooth offer modal transition
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(Dimensions.get('window').height)).current;
 
   useEffect(() => {
     if (shipmentId) {
@@ -91,39 +91,10 @@ export default function ShipmentDetailScreen() {
     }
   };
 
-  const openOfferModal = () => {
-    setShowOfferModal(true);
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        tension: 65,
-        friction: 11,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
-
+  const openOfferModal = () => setShowOfferModal(true);
   const closeOfferModal = () => {
     Keyboard.dismiss();
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: 250,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: Dimensions.get('window').height,
-        duration: 250,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setShowOfferModal(false);
-    });
+    setShowOfferModal(false);
   };
 
   const handleMakeOffer = async () => {
@@ -411,9 +382,9 @@ export default function ShipmentDetailScreen() {
                   <BadgeCheck size={14} color={colors.textPrimary} fill={colors.background} />
                 )}
               </View>
-              {shipment.sender?.createdAt && (
+              {shipment.sender?.joinedAt && (
                 <Text style={styles.senderRole}>
-                  Member since {new Date(shipment.sender.createdAt).getFullYear()}
+                  Member since {new Date(shipment.sender.joinedAt).getFullYear()}
                 </Text>
               )}
             </View>
@@ -449,50 +420,19 @@ export default function ShipmentDetailScreen() {
         <View style={styles.bottomPadding} />
       </ScrollView>
 
-      {/* Offer Modal */}
-      <Modal visible={showOfferModal} transparent animationType="none" onRequestClose={closeOfferModal}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
-        >
-          <Animated.View
-            style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, opacity: overlayOpacity }]}
-          >
-            <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={closeOfferModal} />
-          </Animated.View>
-
-          <Animated.View
-            style={[
-              styles.modalContent,
-              { transform: [{ translateY: slideAnim }] },
-            ]}
-          >
-            <View style={styles.modalHandle} />
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Make an Offer</Text>
-              <TouchableOpacity onPress={closeOfferModal}>
-                <X size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.modalSubtitle}>
-              Introduce yourself to {senderName}
-            </Text>
-
-            <TextInput
-              style={styles.modalInput}
-              value={offerMessage}
-              onChangeText={setOfferMessage}
-              placeholder="Hi! I'm traveling on this route..."
-              placeholderTextColor={colors.textTertiary}
-              multiline
-              textAlignVertical="top"
-            />
-
-            <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
-          </Animated.View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <Sheet visible={showOfferModal} title="Make an offer" onClose={closeOfferModal}>
+        <Text style={styles.modalSubtitle}>Introduce yourself to {senderName}</Text>
+        <TextInput
+          style={styles.modalInput}
+          value={offerMessage}
+          onChangeText={setOfferMessage}
+          placeholder="Hi! I'm traveling on this route..."
+          placeholderTextColor={colors.textTertiary}
+          multiline
+          textAlignVertical="top"
+        />
+        <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
+      </Sheet>
     </SafeAreaView>
   );
 }

@@ -5,7 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebaseConfig';
 import { authApi } from '../../services/api';
-import { Input, Button } from '../../components/ui';
+import { Input, Button, LoadingOverlay } from '../../components/ui';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
@@ -200,7 +200,6 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
             <Button
               title="Continue"
               onPress={handleSignIn}
-              loading={isLoading}
               disabled={!isFormValid}
               style={styles.signInButton}
             />
@@ -224,6 +223,7 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingOverlay visible={isLoading} />
     </SafeAreaView>
   );
 }

@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Alert } from 'react-native';
+
 import { api } from '../../utils/api';
 import { chatService, FirestoreMessage } from '../../services/chatService';
 import type { ConversationDetailResponse } from '../../types/api';
 
+import { Alert } from '../../components/ui/Dialog';
 export interface ChatParams {
   conversationId?: string;
   shipmentId: string;

@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Alert,
-  TouchableOpacity,
-} from "react-native";
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { sendPasswordResetEmail } from "firebase/auth";
@@ -20,6 +11,7 @@ import { Input, Button, Header } from "../../components/ui";
 import { colors, typography, spacing, borderRadius } from "../../theme";
 import { RootStackParamList } from "../../navigation";
 
+import { Alert } from '../../components/ui/Dialog';
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, "ForgotPassword">;
   route: { params?: { email?: string } };

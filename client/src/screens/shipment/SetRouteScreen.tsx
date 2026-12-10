@@ -1,379 +1,90 @@
-import { useState, useEffect } from 'react';
-import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Modal, FlatList } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronDown, Search, X, Plane, MapPin, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
-import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
+import { MapPin, Plane, ChevronDown } from 'lucide-react-native';
+import { colors, typography, spacing, borderRadius } from '../../theme';
 import { useShipmentStore } from '../../store/useShipmentStore';
-import { useAuthStore } from '../../store/useAuthStore';
-import { api } from '../../utils/api';
-import { getAllCountries, getCitiesByCountry, Country } from '../../services/locationApi';
-import { colors } from '../../theme';
-import { normalizeText } from '../../utils/text';
-import { styles } from './SetRouteScreen.styles';
-import { useVerificationGate } from '../../hooks/useVerificationGate';
-import Loader from '../../components/ui/Loader';
-type ModalType = 'originCountry' | 'originCity' | 'destCountry' | 'destCity' | null;
+import { StepHeader, BottomButton } from '../../components/shipment';
+import { PlaceSheet } from '../../components/ui';
+import { useExitWarning } from '../../hooks/useExitWarning';
+
+type End = 'origin' | 'dest';
+
+function Field({ label, icon, city, country, onPress }: { label: string; icon: React.ReactNode; city: string; country: string; onPress: () => void }) {
+  return (
+    <View style={styles.block}>
+      <View style={styles.labelRow}>
+        {icon}
+        <Text style={styles.label}>{label}</Text>
+      </View>
+      <TouchableOpacity style={styles.field} onPress={onPress} activeOpacity={0.8}>
+        <View style={{ flex: 1 }}>
+          <Text style={city ? styles.value : styles.placeholder}>{city || 'Search a city'}</Text>
+          {city ? <Text style={styles.country}>{country}</Text> : null}
+        </View>
+        <ChevronDown size={20} color={colors.textTertiary} />
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function SetRouteScreen() {
   const navigation = useNavigation<any>();
-  const requireVerified = useVerificationGate();
-
-  // Ask for verification before the user fills anything in
-  useEffect(() => {
-    requireVerified().then((ok) => {
-      if (!ok) navigation.goBack();
-    });
-  }, []);
   const { draft, setDraft, totalSteps } = useShipmentStore();
-
-  // Local state
-  const [originCountry, setOriginCountry] = useState(draft.originCountry);
-  const [originCountryCode, setOriginCountryCode] = useState(draft.originCountryCode);
-  const [originCity, setOriginCity] = useState(draft.originCity);
-  const [destCountry, setDestCountry] = useState(draft.destCountry);
-  const [destCountryCode, setDestCountryCode] = useState(draft.destCountryCode);
-  const [destCity, setDestCity] = useState(draft.destCity);
-
-  // Modal state
-  const [modalType, setModalType] = useState<ModalType>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // Data state
-  const [countries, setCountries] = useState<Country[]>([]);
-  const [cities, setCities] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  // Load countries and pre-fill with user's location on mount
-  useEffect(() => {
-    loadCountries();
-    prefillUserLocation();
-  }, []);
-
-  const prefillUserLocation = async () => {
-    // Only pre-fill if origin is empty (new shipment)
-    if (originCountry || originCity) return;
-
-    try {
-      const user = useAuthStore.getState().user;
-
-      if (!user) return;
-
-      const userData = await api.auth.me();
-      if (userData?.country) {
-        setOriginCountry(userData.country);
-        setOriginCountryCode(userData.countryCode || '');
-      }
-      if (userData?.city) {
-        setOriginCity(userData.city);
-      }
-    } catch (err: Error | unknown) {
-      // Silently fail - pre-fill is a nice-to-have
-      console.log('Could not pre-fill user location');
-    }
-  };
-
-  const loadCountries = async () => {
-    setLoading(true);
-    try {
-      const data = await getAllCountries();
-      setCountries(data);
-    } catch (error) {
-      console.error('Failed to load countries:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadCities = async (country: string) => {
-    setLoading(true);
-    setCities([]);
-    try {
-      const data = await getCitiesByCountry(country);
-      setCities(data);
-    } catch (error) {
-      console.error('Failed to load cities:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const openModal = (type: ModalType) => {
-    setModalType(type);
-    setSearchQuery('');
-
-    if (type === 'originCity' && originCountry) {
-      loadCities(originCountry);
-    } else if (type === 'destCity' && destCountry) {
-      loadCities(destCountry);
-    }
-  };
-
-  const closeModal = () => {
-    setModalType(null);
-    setSearchQuery('');
-  };
-
-  const handleSelectCountry = (country: Country, isOrigin: boolean) => {
-    if (isOrigin) {
-      setOriginCountry(country.country);
-      setOriginCountryCode(country.iso2);
-      setOriginCity(''); // Reset city when country changes
-      setModalType('originCity');
-      setSearchQuery('');
-      loadCities(country.country);
-      return;
-    } else {
-      setDestCountry(country.country);
-      setDestCountryCode(country.iso2);
-      setDestCity(''); // Reset city when country changes
-      setModalType('destCity');
-      setSearchQuery('');
-      loadCities(country.country);
-      return;
-    }
-  };
-
-  const handleSelectCity = (city: string, isOrigin: boolean) => {
-    if (isOrigin) {
-      setOriginCity(city);
-    } else {
-      setDestCity(city);
-    }
-    closeModal();
-  };
-
-  const canProceed = originCountry && originCity && destCountry && destCity;
-
-  const handleNext = () => {
-    setDraft({
-      originCountry,
-      originCountryCode,
-      originCity,
-      destCountry,
-      destCountryCode,
-      destCity,
-    });
-    navigation.navigate('PackageDetails');
-  };
-
   const { showExitAlert } = useExitWarning();
+  const [picker, setPicker] = useState<End | null>(null);
 
-  const handleClose = () => {
-    showExitAlert();
-  };
-
-  // Filter data based on search query
-  const getFilteredData = (): Array<Country | string> => {
-    const query = normalizeText(searchQuery);
-
-    switch (modalType) {
-      case 'originCountry':
-      case 'destCountry':
-        return countries.filter(c =>
-          normalizeText(c.country).includes(query)
-        );
-      case 'originCity':
-      case 'destCity':
-        return cities.filter(c =>
-          normalizeText(c).includes(query)
-        );
-
-      default:
-        return [];
-    }
-  };
-
-  const renderModalItem = ({ item }: { item: Country | string }) => {
-    if (modalType === 'originCountry' || modalType === 'destCountry') {
-      const country = item as Country;
-      const isSelected = modalType === 'originCountry'
-        ? country.country === originCountry
-        : country.country === destCountry;
-
-      return (
-        <TouchableOpacity
-          style={[styles.modalItem, isSelected && styles.modalItemSelected]}
-          onPress={() => handleSelectCountry(country, modalType === 'originCountry')}
-        >
-          <Text style={styles.modalItemText}>{country.country}</Text>
-          {isSelected && <Check size={20} color={colors.textPrimary} />}
-        </TouchableOpacity>
-      );
-    }
-
-    if (modalType === 'originCity' || modalType === 'destCity') {
-      const city = item as string;
-      const isSelected = modalType === 'originCity'
-        ? city === originCity
-        : city === destCity;
-
-      return (
-        <TouchableOpacity
-          style={[styles.modalItem, isSelected && styles.modalItemSelected]}
-          onPress={() => handleSelectCity(city, modalType === 'originCity')}
-        >
-          <Text style={styles.modalItemText}>{city}</Text>
-          {isSelected && <Check size={20} color={colors.textPrimary} />}
-        </TouchableOpacity>
-      );
-    }
-
-    return null;
-  };
-
-  const getModalTitle = () => {
-    switch (modalType) {
-      case 'originCountry': return 'Select Origin Country';
-      case 'originCity': return 'Select Origin City';
-      case 'destCountry': return 'Select Destination Country';
-      case 'destCity': return 'Select Destination City';
-
-      default: return '';
-    }
-  };
+  const canProceed = Boolean(draft.originCity && draft.destCity);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StepHeader
-        title="Set the Route"
-        currentStep={1}
-        totalSteps={totalSteps}
-        onClose={handleClose}
-        onBack={handleClose}
+      <StepHeader title="Set the route" currentStep={1} totalSteps={totalSteps} onClose={showExitAlert} onBack={showExitAlert} />
+
+      <View style={styles.body}>
+        <Field
+          label="From"
+          icon={<MapPin size={20} color={colors.textPrimary} />}
+          city={draft.originCity}
+          country={draft.originCountry}
+          onPress={() => setPicker('origin')}
+        />
+        <Field
+          label="To"
+          icon={<Plane size={20} color={colors.textPrimary} />}
+          city={draft.destCity}
+          country={draft.destCountry}
+          onPress={() => setPicker('dest')}
+        />
+      </View>
+
+      <BottomButton label="Next" onPress={() => navigation.navigate('PackageDetails')} disabled={!canProceed} />
+
+      <PlaceSheet
+        visible={picker !== null}
+        title={picker === 'origin' ? 'Leaving from' : 'Going to'}
+        cityOnly
+        onClose={() => setPicker(null)}
+        onSelect={(p) =>
+          setDraft(
+            picker === 'origin'
+              ? { originCountry: p.country, originCity: p.city }
+              : { destCountry: p.country, destCity: p.city },
+          )
+        }
       />
-
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Origin Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <MapPin size={20} color={colors.textPrimary} strokeWidth={2} />
-            <Text style={styles.sectionTitle}>From (Origin)</Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.selectField}
-            onPress={() => openModal('originCountry')}
-          >
-            <Text style={originCountry ? styles.selectText : styles.selectPlaceholder}>
-              {originCountry || 'Select country'}
-            </Text>
-            <ChevronDown size={20} color={colors.textTertiary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.selectField, !originCountry && styles.selectFieldDisabled]}
-            onPress={() => originCountry && openModal('originCity')}
-            disabled={!originCountry}
-          >
-            <Text style={originCity ? styles.selectText : styles.selectPlaceholder}>
-              {originCity || 'Select city'}
-            </Text>
-            <ChevronDown size={20} color={colors.textTertiary} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Destination Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Plane size={20} color={colors.textPrimary} strokeWidth={2} />
-            <Text style={styles.sectionTitle}>To (Destination)</Text>
-          </View>
-
-          <TouchableOpacity
-            style={styles.selectField}
-            onPress={() => openModal('destCountry')}
-          >
-            <Text style={destCountry ? styles.selectText : styles.selectPlaceholder}>
-              {destCountry || 'Select country'}
-            </Text>
-            <ChevronDown size={20} color={colors.textTertiary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.selectField, !destCountry && styles.selectFieldDisabled]}
-            onPress={() => destCountry && openModal('destCity')}
-            disabled={!destCountry}
-          >
-            <Text style={destCity ? styles.selectText : styles.selectPlaceholder}>
-              {destCity || 'Select city'}
-            </Text>
-            <ChevronDown size={20} color={colors.textTertiary} />
-          </TouchableOpacity>
-
-        </View>
-      </ScrollView>
-
-      <BottomButton
-        label="Next"
-        onPress={handleNext}
-        disabled={!canProceed}
-      />
-
-      {/* Selection Modal */}
-      <Modal
-        visible={modalType !== null}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={closeModal}
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{getModalTitle()}</Text>
-            <TouchableOpacity onPress={closeModal} style={styles.modalCloseBtn}>
-              <X size={24} color={colors.textPrimary} />
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.searchContainer}>
-            <Search size={20} color={colors.textTertiary} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search..."
-              placeholderTextColor={colors.placeholder}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoFocus
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <X size={18} color={colors.textTertiary} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <Loader size="large" color={colors.textPrimary} />
-            </View>
-          ) : (
-            <FlatList<Country | string>
-              data={getFilteredData()}
-              keyExtractor={(item, index) => {
-                if (typeof item === 'string') {
-                  return item;
-                }
-                const country = item as Country;
-                return country.iso2 || country.country || index.toString();
-              }}
-              renderItem={renderModalItem}
-              contentContainerStyle={styles.modalList}
-              ListEmptyComponent={
-                <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>
-                    {'No results found'}
-                  </Text>
-                </View>
-              }
-            />
-          )}
-        </SafeAreaView>
-      </Modal>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  body: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.xl },
+  block: { gap: spacing.sm },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  label: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
+  field: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.xl, paddingHorizontal: spacing.md, paddingVertical: spacing.md, minHeight: 64 },
+  value: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
+  country: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary },
+  placeholder: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.lg, color: colors.placeholder },
+});

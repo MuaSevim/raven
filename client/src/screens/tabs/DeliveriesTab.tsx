@@ -1,546 +1,211 @@
-import { useState, useEffect, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, FlatList, RefreshControl, TextInput, Modal } from 'react-native';
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { Scale, Calendar, Banknote, MapPin, Navigation, ChevronDown, Search, X, Check, Package, Plus, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react-native";
-import { useAuthStore } from "../../store/useAuthStore";
-import { api } from "../../utils/api";
-import type { Shipment } from "../../types/api";
-import { getAllCountries, getCitiesByCountry, Country } from "../../services/locationApi";
-import { colors, spacing } from "../../theme";
-import { normalizeText } from "../../utils/text";
-import { FilterChip, ShipmentCard, ShipmentCardSkeleton } from './ShipmentCard';
-import { styles } from './DeliveriesTab.styles';
-import Loader from '../../components/ui/Loader';
-type RouteModalType = "originCountry" | "originCity" | "destCountry" | "destCity" | null;
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { View, Text, FlatList, TouchableOpacity, RefreshControl, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { Plus, X, ArrowRight, PackageSearch } from 'lucide-react-native';
+import { api } from '../../utils/api';
+import type { Shipment } from '../../types/api';
+import { colors, typography, spacing, borderRadius } from '../../theme';
+import { ShipmentCard } from '../../components/shipment/ShipmentCard';
+import { ChipGroup, PlaceSheet, Button, Loader } from '../../components/ui';
+import { VerificationNotice } from '../../components/ui';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useCachedLoad } from '../../hooks/useCachedLoad';
+import { useStartDelivery } from '../../hooks/useVerificationGate';
+import type { Place } from '../../data/places';
+import { placeLabel } from '../../data/places';
+
+const PAGE = 6;
+type Sort = 'date' | 'price' | 'newest';
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'date', label: 'Soonest' },
+  { value: 'price', label: 'Highest pay' },
+  { value: 'newest', label: 'Newest' },
+];
+
+/** One tappable end of the route. Shows the choice, with a clear button once set. */
+function RouteField({ label, place, onPress, onClear }: { label: string; place: Place | null; onPress: () => void; onClear: () => void }) {
+  return (
+    <TouchableOpacity style={styles.field} onPress={onPress} activeOpacity={0.8}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.fieldLabel}>{label}</Text>
+        <Text style={[styles.fieldValue, !place && styles.fieldEmpty]} numberOfLines={1}>
+          {place ? placeLabel(place) : 'Anywhere'}
+        </Text>
+      </View>
+      {place ? (
+        <TouchableOpacity onPress={onClear} hitSlop={10}>
+          <X size={16} color={colors.textSecondary} />
+        </TouchableOpacity>
+      ) : null}
+    </TouchableOpacity>
+  );
+}
 
 export default function DeliveriesTab() {
   const navigation = useNavigation<any>();
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const startDelivery = useStartDelivery();
 
-  const [shipments, setShipments] = useState<Shipment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeFilter, setActiveFilter] = useState<string | null>(null);
-  const [showRouteModal, setShowRouteModal] = useState(false);
-  const [routeFilter, setRouteFilter] = useState({
-    originCountry: "",
-    originCity: "",
-    destCountry: "",
-    destCity: "",
-  });
-  const [routeDraft, setRouteDraft] = useState({
-    originCountry: "",
-    originCity: "",
-    destCountry: "",
-    destCity: "",
-  });
-  const [routeModalType, setRouteModalType] = useState<RouteModalType>(null);
-  const [routeSearchQuery, setRouteSearchQuery] = useState("");
-  const [routeCountries, setRouteCountries] = useState<Country[]>([]);
-  const [routeCities, setRouteCities] = useState<string[]>([]);
-  const [routeLoading, setRouteLoading] = useState(false);
+  const [from, setFrom] = useState<Place | null>(null);
+  const [to, setTo] = useState<Place | null>(null);
+  const [sort, setSort] = useState<Sort>('date');
+  const [picker, setPicker] = useState<'from' | 'to' | null>(null);
 
-  // Chip -> server ordering. No chip = relevance ranking.
-  const serverSort =
-    activeFilter === 'weight' || activeFilter === 'price' || activeFilter === 'date'
-      ? activeFilter
-      : 'relevance';
+  // Start from the user's home country when they told us where they are based
+  useEffect(() => {
+    const known = api.auth.peekMe?.();
+    if (known?.country) setFrom({ country: known.country, city: '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const fetchShipments = async (showRefresh = false) => {
-    if (!user) return;
+  const search = useMemo(
+    () => ({
+      originCountry: from?.country,
+      originCity: from?.city,
+      destCountry: to?.country,
+      destCity: to?.city,
+      sort,
+      take: PAGE,
+    }),
+    [from, to, sort],
+  );
+  const queryKey = JSON.stringify(search);
 
-    // Only show full skeleton if we have no data yet
-    if (showRefresh) setRefreshing(true);
-    else if (shipments.length === 0) setLoading(true);
-
-    setError(null);
-
-    try {
-      const response = await api.shipments.getAvailableShipments({
-        ...routeFilter,
-        sort: serverSort,
-      });
-      const data = response.data || [];
-      setShipments(data);
-    } catch (err: Error | unknown) {
-      console.error('Error fetching shipments:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load shipments';
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
-  // Fetch on mount and when screen comes into focus (silently if data exists)
-  useFocusEffect(
-    useCallback(() => {
-      fetchShipments();
-    }, [user, routeFilter, serverSort])
+  const { data, loading, refreshing, refresh } = useCachedLoad(
+    () => api.shipments.peekAvailable(search),
+    () => api.shipments.getAvailableShipments(search),
+    [queryKey],
   );
 
+  // Further pages are appended here; reset whenever the search changes
+  const [more, setMore] = useState<Shipment[]>([]);
+  const [exhausted, setExhausted] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const busy = useRef(false);
   useEffect(() => {
-    if (showRouteModal && routeCountries.length === 0) {
-      loadRouteCountries();
-    }
-  }, [showRouteModal, routeCountries.length]);
+    setMore([]);
+    setExhausted(false);
+  }, [queryKey]);
 
-  const handleAddDelivery = () => {
-    navigation.navigate('SetRoute');
-  };
+  const firstPage = data?.data ?? [];
+  const raw = [...firstPage, ...more];
+  const items = raw.filter((s) => s.sender?.id !== user?.uid);
 
-  const handleShipmentPress = (shipmentId: string) => {
-    navigation.navigate('ShipmentDetail', { shipmentId });
-  };
-
-  const handleRefresh = () => {
-    fetchShipments(true);
-  };
-
-  const loadRouteCountries = async () => {
-    setRouteLoading(true);
+  const loadMore = useCallback(async () => {
+    if (busy.current || exhausted || firstPage.length < PAGE) return;
+    busy.current = true;
+    setLoadingMore(true);
     try {
-      const data = await getAllCountries();
-      setRouteCountries(data);
-    } catch (error) {
-      console.error("Failed to load countries:", error);
+      const res = await api.shipments.getAvailableShipments({ ...search, skip: raw.length });
+      const next = res.data ?? [];
+      setMore((m) => [...m, ...next]);
+      if (next.length < PAGE) setExhausted(true);
+    } catch {
+      /* the list stays as is; pull to refresh retries */
     } finally {
-      setRouteLoading(false);
+      busy.current = false;
+      setLoadingMore(false);
     }
-  };
+  }, [exhausted, firstPage.length, raw.length, search]);
 
-  const loadRouteCities = async (country: string) => {
-    setRouteLoading(true);
-    setRouteCities([]);
-    try {
-      const data = await getCitiesByCountry(country);
-      setRouteCities(data);
-    } catch (error) {
-      console.error("Failed to load cities:", error);
-    } finally {
-      setRouteLoading(false);
-    }
-  };
-
-  const openRouteModal = (type: RouteModalType) => {
-    setRouteModalType(type);
-    setRouteSearchQuery("");
-
-    if (type === "originCity" && routeDraft.originCountry) {
-      loadRouteCities(routeDraft.originCountry);
-    } else if (type === "destCity" && routeDraft.destCountry) {
-      loadRouteCities(routeDraft.destCountry);
-    }
-  };
-
-  const closeRouteModal = () => {
-    setRouteModalType(null);
-    setRouteSearchQuery("");
-  };
-
-  const handleRouteCountrySelect = (country: Country, isOrigin: boolean) => {
-    if (isOrigin) {
-      setRouteDraft((prev) => ({
-        ...prev,
-        originCountry: country.country,
-        originCity: "",
-      }));
-      setRouteModalType("originCity");
-      setRouteSearchQuery("");
-      loadRouteCities(country.country);
-      return;
-    }
-
-    setRouteDraft((prev) => ({
-      ...prev,
-      destCountry: country.country,
-      destCity: "",
-    }));
-    setRouteModalType("destCity");
-    setRouteSearchQuery("");
-    loadRouteCities(country.country);
-  };
-
-  const handleRouteCitySelect = (city: string, isOrigin: boolean) => {
-    if (isOrigin) {
-      setRouteDraft((prev) => ({ ...prev, originCity: city }));
-    } else {
-      setRouteDraft((prev) => ({ ...prev, destCity: city }));
-    }
-    closeRouteModal();
-  };
-
-  const getRouteFilteredData = (): Array<Country | string> => {
-    const query = normalizeText(routeSearchQuery);
-
-    switch (routeModalType) {
-      case "originCountry":
-      case "destCountry":
-        return routeCountries.filter((c) =>
-          normalizeText(c.country).includes(query)
-        );
-      case "originCity":
-      case "destCity":
-        return routeCities.filter((c) =>
-          normalizeText(c).includes(query)
-        );
-      default:
-        return [];
-    }
-  };
-
-  const renderRouteModalItem = ({ item }: { item: Country | string }) => {
-    if (routeModalType === "originCountry" || routeModalType === "destCountry") {
-      const country = item as Country;
-      const isSelected = routeModalType === "originCountry"
-        ? country.country === routeDraft.originCountry
-        : country.country === routeDraft.destCountry;
-
-      return (
-        <TouchableOpacity
-          style={[styles.modalItem, isSelected && styles.modalItemSelected]}
-          onPress={() => handleRouteCountrySelect(country, routeModalType === "originCountry")}
-        >
-          <Text style={styles.modalItemText}>{country.country}</Text>
-          {isSelected && <Check size={20} color={colors.textPrimary} />}
-        </TouchableOpacity>
-      );
-    }
-
-    if (routeModalType === "originCity" || routeModalType === "destCity") {
-      const city = item as string;
-      const isSelected = routeModalType === "originCity"
-        ? city === routeDraft.originCity
-        : city === routeDraft.destCity;
-
-      return (
-        <TouchableOpacity
-          style={[styles.modalItem, isSelected && styles.modalItemSelected]}
-          onPress={() => handleRouteCitySelect(city, routeModalType === "originCity")}
-        >
-          <Text style={styles.modalItemText}>{city}</Text>
-          {isSelected && <Check size={20} color={colors.textPrimary} />}
-        </TouchableOpacity>
-      );
-    }
-
-    return null;
-  };
-
-  const getRouteModalTitle = () => {
-    switch (routeModalType) {
-      case "originCountry":
-        return "Select Origin Country";
-      case "originCity":
-        return "Select Origin City";
-      case "destCountry":
-        return "Select Destination Country";
-      case "destCity":
-        return "Select Destination City";
-      default:
-        return "";
-    }
-  };
-
-  const filters = [
-    {
-      id: "weight",
-      label: "Weight",
-      icon: <Scale size={16} color={activeFilter === "weight" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
-    },
-    {
-      id: "date",
-      label: "Date",
-      icon: <Calendar size={16} color={activeFilter === "date" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
-    },
-    {
-      id: "price",
-      label: "Price",
-      icon: <Banknote size={16} color={activeFilter === "price" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
-    },
-  ];
-
-  const hasRouteFilter =
-    Boolean(routeFilter.originCountry) ||
-    Boolean(routeFilter.originCity) ||
-    Boolean(routeFilter.destCountry) ||
-    Boolean(routeFilter.destCity);
-
-  // The server already applied the route filters and the ordering
-  const filteredShipments = shipments;
+  const hasFilters = Boolean(from || to);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Header */}
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Shipments</Text>
-        {shipments.length > 0 && (
-          <TouchableOpacity style={styles.addButton} onPress={handleAddDelivery}>
-            <Plus size={20} color={colors.textInverse} strokeWidth={2} />
-          </TouchableOpacity>
-        )}
+        <Text style={styles.title}>Deliveries</Text>
+        <TouchableOpacity style={styles.addButton} onPress={startDelivery} activeOpacity={0.85} accessibilityLabel="Post a delivery">
+          <Plus size={22} color={colors.textInverse} />
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.filterSection}>
-        <Text style={styles.sectionLabel}>Filter options</Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersScroll}
-        >
-          <FilterChip
-            label={
-              hasRouteFilter && (routeFilter.originCity || routeFilter.originCountry)
-                ? `${routeFilter.originCity || routeFilter.originCountry} → ${routeFilter.destCity || routeFilter.destCountry || '?'}`
-                : "Route"
-            }
-            icon={
-              <MapPin
-                size={16}
-                color={hasRouteFilter ? colors.textInverse : colors.textPrimary}
-                strokeWidth={1.5}
-              />
-            }
-            isActive={hasRouteFilter}
-            onPress={() => {
-              setRouteDraft(routeFilter);
-              setShowRouteModal(true);
-            }}
-          />
-          {filters.map((filter) => (
-            <FilterChip
-              key={filter.id}
-              label={filter.label}
-              icon={filter.icon}
-              isActive={activeFilter === filter.id}
-              onPress={() => setActiveFilter(activeFilter === filter.id ? null : filter.id)}
-            />
-          ))}
-        </ScrollView>
+      <View style={styles.routeBar}>
+        <RouteField label="From" place={from} onPress={() => setPicker('from')} onClear={() => setFrom(null)} />
+        <ArrowRight size={18} color={colors.textTertiary} />
+        <RouteField label="To" place={to} onPress={() => setPicker('to')} onClear={() => setTo(null)} />
       </View>
 
-      {/* Section Header */}
-      {filteredShipments.length > 0 && (
-        <View style={styles.listHeader}>
-          <Text style={styles.sectionLabel}>
-            {filteredShipments.length} available shipment{filteredShipments.length !== 1 ? 's' : ''}
-          </Text>
-        </View>
-      )}
+      <View style={styles.sortRow}>
+        <ChipGroup options={SORTS} value={sort} onChange={setSort} />
+      </View>
 
-      {/* Content */}
       {loading ? (
-        <View style={styles.listContent}>
-          {Array.from({ length: 4 }).map((_, index) => (
-            <ShipmentCardSkeleton key={`shipment-skeleton-${index}`} />
-          ))}
-        </View>
-      ) : error ? (
-        <View style={styles.centerContainer}>
-          <AlertCircle size={48} color={colors.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => fetchShipments()}>
-            <RefreshCw size={16} color={colors.textInverse} />
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      ) : shipments.length === 0 ? (
-        <View style={styles.centerContainer}>
-          <Package size={48} color={colors.textTertiary} />
-          <Text style={styles.emptyText}>No shipments available</Text>
-          <Text style={styles.emptySubtext}>Be the first to post a delivery request!</Text>
-          <TouchableOpacity style={styles.createButton} onPress={handleAddDelivery}>
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={styles.createButtonText}>Create Shipment</Text>
-          </TouchableOpacity>
+        <View style={styles.center}>
+          <Loader size="large" color={colors.textPrimary} />
         </View>
       ) : (
         <FlatList
-          data={filteredShipments}
-          keyExtractor={(item) => item.id}
+          data={items}
+          keyExtractor={(s) => s.id}
           renderItem={({ item }) => (
-            <ShipmentCard
-              shipment={item}
-              onPress={() => handleShipmentPress(item.id)}
-            />
+            <ShipmentCard shipment={item} onPress={() => navigation.navigate('ShipmentDetail', { shipmentId: item.id })} />
           )}
-          contentContainerStyle={styles.listContent}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+          contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={colors.textPrimary}
-            />
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textPrimary} />}
+          ListHeaderComponent={
+            <View style={{ marginBottom: spacing.md }}>
+              <VerificationNotice />
+            </View>
+          }
+          ListFooterComponent={loadingMore ? <View style={styles.footer}><Loader size="small" color={colors.textSecondary} /></View> : <View style={{ height: spacing.xl }} />}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <PackageSearch size={40} color={colors.textTertiary} strokeWidth={1.5} />
+              <Text style={styles.emptyTitle}>{hasFilters ? 'No deliveries on this route' : 'No open deliveries yet'}</Text>
+              <Text style={styles.emptyText}>
+                {hasFilters ? 'Try a different city, or look everywhere.' : 'Be the first to post one.'}
+              </Text>
+              {hasFilters ? (
+                <Button title="Show everything" variant="outline" size="md" fullWidth={false} onPress={() => { setFrom(null); setTo(null); }} />
+              ) : (
+                <Button title="Post a delivery" size="md" fullWidth={false} onPress={startDelivery} />
+              )}
+            </View>
           }
         />
       )}
 
-      {/* Single unified route modal — no nesting */}
-      <Modal
-        visible={showRouteModal}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => {
-          if (routeModalType) {
-            closeRouteModal();
-          } else {
-            setShowRouteModal(false);
-          }
-        }}
-      >
-        <SafeAreaView style={styles.routePickerContainer}>
-          {routeModalType ? (
-            /* ── Picker view (country or city list) ── */
-            <>
-              <View style={styles.routePickerHeader}>
-                <TouchableOpacity onPress={closeRouteModal} style={{ padding: 4 }}>
-                  <ArrowLeft size={22} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={styles.routePickerTitle}>{getRouteModalTitle()}</Text>
-                <View style={{ width: 30 }} />
-              </View>
-
-              <View style={styles.routePickerSearch}>
-                <Search size={18} color={colors.textTertiary} />
-                <TextInput
-                  style={styles.routePickerInput}
-                  placeholder="Search..."
-                  placeholderTextColor={colors.textTertiary}
-                  value={routeSearchQuery}
-                  onChangeText={setRouteSearchQuery}
-                  autoFocus
-                />
-                {routeSearchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setRouteSearchQuery("")}>
-                    <X size={16} color={colors.textTertiary} />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {routeLoading ? (
-                <View style={styles.routePickerLoading}>
-                  <Loader size="large" color={colors.textPrimary} />
-                </View>
-              ) : (
-                <FlatList
-                  data={getRouteFilteredData()}
-                  keyExtractor={(item, index) =>
-                    typeof item === "string" ? `${item}-${index}` : item.iso2
-                  }
-                  renderItem={renderRouteModalItem}
-                  keyboardShouldPersistTaps="handled"
-                />
-              )}
-            </>
-          ) : (
-            /* ── Route form view ── */
-            <>
-              <View style={styles.routePickerHeader}>
-                <Text style={styles.routePickerTitle}>Set the Route</Text>
-                <TouchableOpacity onPress={() => setShowRouteModal(false)} style={{ padding: 4 }}>
-                  <X size={20} color={colors.textPrimary} />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView
-                contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }}
-                showsVerticalScrollIndicator={false}
-              >
-                {/* Origin */}
-                <View style={styles.routeSection}>
-                  <View style={styles.routeSectionHeader}>
-                    <MapPin size={18} color={colors.textPrimary} strokeWidth={2} />
-                    <Text style={styles.routeSectionTitle}>From (Origin)</Text>
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.selectField}
-                    onPress={() => openRouteModal("originCountry")}
-                  >
-                    <Text style={routeDraft.originCountry ? styles.selectText : styles.selectPlaceholder}>
-                      {routeDraft.originCountry || "Select country"}
-                    </Text>
-                    <ChevronDown size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.selectField, !routeDraft.originCountry && { opacity: 0.4 }]}
-                    onPress={() => openRouteModal("originCity")}
-                    disabled={!routeDraft.originCountry}
-                  >
-                    <Text style={routeDraft.originCity ? styles.selectText : styles.selectPlaceholder}>
-                      {routeDraft.originCity || (routeDraft.originCountry ? "Select city" : "Select country first")}
-                    </Text>
-                    <ChevronDown size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Destination */}
-                <View style={styles.routeSection}>
-                  <View style={styles.routeSectionHeader}>
-                    <Navigation size={18} color={colors.textPrimary} strokeWidth={2} />
-                    <Text style={styles.routeSectionTitle}>To (Destination)</Text>
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.selectField}
-                    onPress={() => openRouteModal("destCountry")}
-                  >
-                    <Text style={routeDraft.destCountry ? styles.selectText : styles.selectPlaceholder}>
-                      {routeDraft.destCountry || "Select country"}
-                    </Text>
-                    <ChevronDown size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.selectField, !routeDraft.destCountry && { opacity: 0.4 }]}
-                    onPress={() => openRouteModal("destCity")}
-                    disabled={!routeDraft.destCountry}
-                  >
-                    <Text style={routeDraft.destCity ? styles.selectText : styles.selectPlaceholder}>
-                      {routeDraft.destCity || (routeDraft.destCountry ? "Select city" : "Select country first")}
-                    </Text>
-                    <ChevronDown size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-              </ScrollView>
-
-              <View style={styles.routeModalActions}>
-                <TouchableOpacity
-                  style={[styles.routeModalButton, styles.routeModalClear]}
-                  onPress={() => {
-                    const empty = { originCountry: "", originCity: "", destCountry: "", destCity: "" };
-                    setRouteFilter(empty);
-                    setRouteDraft(empty);
-                    setShowRouteModal(false);
-                  }}
-                >
-                  <Text style={styles.routeModalClearText}>Clear</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.routeModalButton, styles.routeModalApply]}
-                  onPress={() => {
-                    setRouteFilter({
-                      originCountry: routeDraft.originCountry.trim(),
-                      originCity: routeDraft.originCity.trim(),
-                      destCountry: routeDraft.destCountry.trim(),
-                      destCity: routeDraft.destCity.trim(),
-                    });
-                    setShowRouteModal(false);
-                  }}
-                >
-                  <Text style={styles.routeModalApplyText}>Apply</Text>
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-        </SafeAreaView>
-      </Modal>
+      <PlaceSheet
+        visible={picker !== null}
+        title={picker === 'from' ? 'Leaving from' : 'Going to'}
+        allowClear
+        onClear={() => (picker === 'from' ? setFrom(null) : setTo(null))}
+        onSelect={(p) => (picker === 'from' ? setFrom(p) : setTo(p))}
+        onClose={() => setPicker(null)}
+      />
     </SafeAreaView>
   );
 }
 
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['3xl'], color: colors.textPrimary },
+  addButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center' },
+  routeBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  field: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: borderRadius.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  fieldLabel: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.xs, color: colors.textSecondary },
+  fieldValue: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: colors.textPrimary },
+  fieldEmpty: { color: colors.textTertiary },
+  sortRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  footer: { paddingVertical: spacing.lg, alignItems: 'center' },
+  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl * 2 },
+  emptyTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
+  emptyText: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginBottom: spacing.sm },
+});

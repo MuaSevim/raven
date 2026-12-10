@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
-import { Alert } from 'react-native';
+
 import { useNavigation } from '@react-navigation/native';
 import { useVerificationStore } from '../store/useVerificationStore';
 
+import { Alert } from '../components/ui/Dialog';
 const COPY: Record<string, string> = {
   pending: 'Your documents are being reviewed. We will let you know as soon as you are approved.',
   rejected: 'Your last submission was not accepted. Please upload your passport again.',
@@ -37,4 +38,13 @@ export function useVerificationGate() {
     );
     return false;
   }, [navigation]);
+}
+
+/** One tap on "+": checks verification first, then opens the first step of the flow. */
+export function useStartDelivery() {
+  const navigation = useNavigation<any>();
+  const requireVerified = useVerificationGate();
+  return useCallback(async () => {
+    if (await requireVerified()) navigation.navigate('SetRoute');
+  }, [navigation, requireVerified]);
 }

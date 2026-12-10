@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Upload } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { uploadVerificationDocument } from '../services/storage';
 import { invalidateCache } from '../utils/cache';
 
 import Button from '../components/ui/Button';
+import { Alert } from '../components/ui/Dialog';
 export default function UploadPassportScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();

@@ -14,13 +14,16 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { colors, typography, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
+import { useVerificationStore } from '../store/useVerificationStore';
 
 const Tab = createBottomTabNavigator();
 
 export default function MainTabNavigator() {
   const { user } = useAuthStore();
   const [unreadCount, setUnreadCount] = useState(0);
-  const [needsVerification, setNeedsVerification] = useState(false);
+  const verificationStatus = useVerificationStore((s) => s.status);
+  const refreshVerification = useVerificationStore((s) => s.refresh);
+  const needsVerification = verificationStatus !== null && verificationStatus !== 'verified';
 
   // Fetch unread count
   useFocusEffect(
@@ -44,17 +47,7 @@ export default function MainTabNavigator() {
 
   useFocusEffect(
     useCallback(() => {
-      const fetchVerification = async () => {
-        if (!user) return;
-        try {
-          const data = await api.auth.me();
-          const isVerified = data?.verificationStatus === 'verified';
-          setNeedsVerification(!isVerified);
-        } catch {
-          setNeedsVerification(false);
-        }
-      };
-      fetchVerification();
+      if (user) refreshVerification();
     }, [user])
   );
 
@@ -119,9 +112,6 @@ export default function MainTabNavigator() {
                 color={color}
                 strokeWidth={focused ? 2.5 : 1.5}
               />
-              {needsVerification && !focused && (
-                <View style={styles.profileDot} />
-              )}
             </View>
           ),
         }}
@@ -132,11 +122,14 @@ export default function MainTabNavigator() {
         options={{
           tabBarLabel: 'Settings',
           tabBarIcon: ({ color, focused }) => (
-            <Settings
-              size={26}
-              color={color}
-              strokeWidth={focused ? 2.5 : 1.5}
-            />
+            <View style={styles.iconContainer}>
+              <Settings
+                size={26}
+                color={color}
+                strokeWidth={focused ? 2.5 : 1.5}
+              />
+              {needsVerification && !focused && <View style={styles.profileDot} />}
+            </View>
           ),
         }}
       />

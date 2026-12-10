@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Modal, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, X, BadgeCheck, Package, MessageCircle, Plane, Clock, HandHeart, CheckCircle, Lock, AlertTriangle, Ban, Calendar } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, Package, MessageCircle, Plane, Clock, HandHeart, CheckCircle, Lock, AlertTriangle, Ban, Calendar } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
@@ -12,6 +12,8 @@ import { styles } from './ActivityDetailScreen.styles';
 import { useVerificationGate } from '../hooks/useVerificationGate';
 import Loader from '../components/ui/Loader';
 import { Button } from '../components/ui';
+import { Alert } from '../components/ui/Dialog';
+import Sheet from '../components/ui/Sheet';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -482,28 +484,17 @@ export default function ActivityDetailScreen() {
         <View style={styles.bottomPadding} />
       </ScrollView>
 
-      {/* Offer Modal */}
-      <Modal visible={showOfferModal} transparent animationType="slide" onRequestClose={() => setShowOfferModal(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Make an Offer</Text>
-              <TouchableOpacity onPress={() => setShowOfferModal(false)}>
-                <X size={24} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-            <TextInput
-              style={styles.modalInput}
-              value={offerMessage}
-              onChangeText={setOfferMessage}
-              placeholder="Introduce yourself..."
-              placeholderTextColor={colors.textTertiary}
-              multiline
-            />
-            <Button title="Send Offer" onPress={handleMakeOffer} loading={submitting} />
-          </View>
-        </View>
-      </Modal>
+      <Sheet visible={showOfferModal} title="Make an offer" onClose={() => setShowOfferModal(false)}>
+        <TextInput
+          style={styles.modalInput}
+          value={offerMessage}
+          onChangeText={setOfferMessage}
+          placeholder="Introduce yourself..."
+          placeholderTextColor={colors.textTertiary}
+          multiline
+        />
+        <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
+      </Sheet>
     </SafeAreaView>
   );
 }

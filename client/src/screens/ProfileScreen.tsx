@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { View, Text, TouchableOpacity, TextInput, Image, Alert, ScrollView, Modal, FlatList, Platform, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, Image, ScrollView, Modal, FlatList, Platform, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { ArrowLeft, User, Mail, Phone, Camera, BadgeCheck, ChevronDown, Search, X, Check, ChevronRight } from "lucide-react-native";
@@ -16,7 +16,8 @@ import type { AuthMeResponse } from "../types/api";
 import { actionCodeSettings } from "../services/actionCodeSettings";
 import { styles } from './ProfileScreen.styles';
 import Loader from '../components/ui/Loader';
-import StatusChip from '../components/ui/StatusChip';
+
+import { Alert } from '../components/ui/Dialog';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -497,14 +498,6 @@ export default function ProfileScreen() {
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={handleAccountStatus}
-          >
-            <Text style={styles.actionButtonText}>Account Status</Text>
-            <StatusChip status={profile?.verificationStatus ?? 'unverified'} />
-            <ChevronRight size={20} color={colors.textSecondary} />
-          </TouchableOpacity>
           <TouchableOpacity
             style={styles.actionButton}
             onPress={handleMyFlights}

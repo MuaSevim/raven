@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '../../theme';
 
@@ -9,11 +9,13 @@ interface LoaderProps {
 }
 
 /**
- * Raven's loading indicator: a small bird circling a globe.
- * Drop-in replacement for ActivityIndicator (same size/color props).
+ * Raven's loader.
+ *   size="large" (or a number)  screen-wide: the bird circling a globe, centered by the caller
+ *   size="small" (default)      inline (buttons, rows): a plain spinner
  */
 export default function Loader({ size = 'small', color = colors.textPrimary }: LoaderProps) {
-  const px = typeof size === 'number' ? size : size === 'large' ? 44 : 24;
+  if (size === 'small') return <ActivityIndicator size="small" color={color} />;
+  const px = typeof size === 'number' ? size : 56;
   const spin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {

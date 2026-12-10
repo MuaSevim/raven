@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Image, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Upload, Camera, X, Package } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -11,6 +11,7 @@ import { colors, spacing } from '../../theme';
 import { styles } from './PackageDetailsScreen.styles';
 
 import { ChipGroup } from '../../components/ui';
+import { Alert } from '../../components/ui/Dialog';
 type WeightUnit = 'kg' | 'lb' | 'g';
 
 const QUICK_WEIGHTS: Record<WeightUnit, number[]> = {

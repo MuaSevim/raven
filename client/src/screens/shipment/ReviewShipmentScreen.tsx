@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, Image, Alert, Animated } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Animated } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MapPin, Plane, Package, Calendar, Banknote, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -13,6 +13,7 @@ import { colors } from "../../theme";
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './ReviewShipmentScreen.styles';
 import Loader from '../../components/ui/Loader';
+import { Alert } from '../../components/ui/Dialog';
 const MONTHS = [
   "Jan",
   "Feb",
