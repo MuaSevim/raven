@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ShipmentsService } from './shipments.service';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
+import { ListShipmentsQueryDto } from './dto/list-shipments.query.dto';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { FirebaseAuthGuard } from '../auth/firebase-auth.guard';
 
@@ -25,24 +26,8 @@ export class ShipmentsController {
   }
 
   @Get()
-  findAll(
-    @Query('status') status?: string,
-    @Query('originCountry') originCountry?: string,
-    @Query('destCountry') destCountry?: string,
-    @Query('minWeight') minWeight?: string,
-    @Query('maxWeight') maxWeight?: string,
-    @Query('minPrice') minPrice?: string,
-    @Query('maxPrice') maxPrice?: string,
-  ) {
-    return this.shipmentsService.findAll({
-      status,
-      originCountry,
-      destCountry,
-      minWeight: minWeight ? parseFloat(minWeight) : undefined,
-      maxWeight: maxWeight ? parseFloat(maxWeight) : undefined,
-      minPrice: minPrice ? parseFloat(minPrice) : undefined,
-      maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
-    });
+  findAll(@Query() query: ListShipmentsQueryDto) {
+    return this.shipmentsService.findAll(query);
   }
 
   @Get('my/sent')

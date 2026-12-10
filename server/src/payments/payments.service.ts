@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { HoldPaymentDto } from './dto/payment.dto';
 import { ShipmentStatus, TransactionStatus, OfferStatus, ConversationStatus } from '@prisma/client';
@@ -38,52 +38,47 @@ export class PaymentsService {
     }
 
     // Pilot: no card is collected. Sender and courier settle the amount directly.
-    // Create transaction record (HELD keeps the release/refund flow working)
-    const transaction = await this.prisma.transaction.create({
-      data: {
-        amount: shipment.price,
-        currency: shipment.currency,
-        status: TransactionStatus.HELD,
-        description: `Payment held for shipment ${shipment.originCity} → ${shipment.destCity}`,
-        payerId: userId,
-        payeeId: dto.courierId,
-        shipmentId: dto.shipmentId,
-      },
-    });
-
-    // Update shipment status and assign courier
-    await this.prisma.shipment.update({
-      where: { id: dto.shipmentId },
-      data: {
-        status: ShipmentStatus.MATCHED,
-        courierId: dto.courierId,
-      },
-    });
-
-    // Unify Match path: Update any existing offers
-    const offer = await this.prisma.shipmentOffer.findFirst({
-      where: { shipmentId: dto.shipmentId, courierId: dto.courierId }
-    });
-    if (offer) {
-      await this.prisma.shipmentOffer.update({
-        where: { id: offer.id },
-        data: { status: OfferStatus.ACCEPTED }
+    // Everything below is one atomic step; the claim on OPEN stops double matches.
+    const transaction = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.shipment.updateMany({
+        where: { id: dto.shipmentId, status: ShipmentStatus.OPEN },
+        data: { status: ShipmentStatus.MATCHED, courierId: dto.courierId },
       });
-    }
-    // Reject all other offers
-    await this.prisma.shipmentOffer.updateMany({
-      where: { shipmentId: dto.shipmentId, courierId: { not: dto.courierId } },
-      data: { status: OfferStatus.REJECTED }
-    });
+      if (claimed.count === 0) {
+        throw new ConflictException('This shipment was just matched with someone else');
+      }
 
-    // Update conversation status
-    await this.prisma.conversation.updateMany({
-      where: {
-        shipmentId: dto.shipmentId,
-        user1Id: { in: [userId, dto.courierId] },
-        user2Id: { in: [userId, dto.courierId] },
-      },
-      data: { status: ConversationStatus.MATCHED }
+      // HELD keeps the release/refund flow working
+      const record = await tx.transaction.create({
+        data: {
+          amount: shipment.price,
+          currency: shipment.currency,
+          status: TransactionStatus.HELD,
+          description: `Agreed price for shipment ${shipment.originCity} → ${shipment.destCity}`,
+          payerId: userId,
+          payeeId: dto.courierId,
+          shipmentId: dto.shipmentId,
+        },
+      });
+
+      await tx.shipmentOffer.updateMany({
+        where: { shipmentId: dto.shipmentId, courierId: dto.courierId },
+        data: { status: OfferStatus.ACCEPTED },
+      });
+      await tx.shipmentOffer.updateMany({
+        where: { shipmentId: dto.shipmentId, courierId: { not: dto.courierId } },
+        data: { status: OfferStatus.REJECTED },
+      });
+      await tx.conversation.updateMany({
+        where: {
+          shipmentId: dto.shipmentId,
+          user1Id: { in: [userId, dto.courierId] },
+          user2Id: { in: [userId, dto.courierId] },
+        },
+        data: { status: ConversationStatus.MATCHED },
+      });
+
+      return record;
     });
 
     return {

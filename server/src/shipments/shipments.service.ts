@@ -1,11 +1,16 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
 import { CreateOfferDto } from './dto/create-offer.dto';
+import { ListShipmentsQueryDto } from './dto/list-shipments.query.dto';
+import { rankShipments, Trip } from './matching';
 import { MessageCategory, ShipmentStatus, TransactionStatus, OfferStatus, ConversationStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class ShipmentsService {
+  /** Upper bound on rows ranked in memory per request. */
+  private static readonly MAX_CANDIDATES = 300;
+
   constructor(private prisma: PrismaService) { }
 
   private normalizeShipmentStatus(status: string): ShipmentStatus {
@@ -107,60 +112,62 @@ export class ShipmentsService {
     });
   }
 
-  async findAll(filters?: {
-    status?: string;
-    originCountry?: string;
-    destCountry?: string;
-    minWeight?: number;
-    maxWeight?: number;
-    minPrice?: number;
-    maxPrice?: number;
-    take?: number;
-    skip?: number;
-  }) {
-    const where: Prisma.ShipmentWhereInput = {};
+  /**
+   * Browse open shipments. The database applies the hard filters (status, not
+   * expired, route, overlapping dates, ranges) over the newest MAX_CANDIDATES;
+   * ordering is then done in memory: relevance ranking by default
+   * (see matching.ts), or an explicit sort.
+   */
+  async findAll(q: ListShipmentsQueryDto = {}) {
+    const now = new Date();
+    const where: Prisma.ShipmentWhereInput = {
+      status: this.normalizeShipmentStatusFilter(q.status) ?? ShipmentStatus.OPEN,
+      dateEnd: { gte: q.from && q.from > now ? q.from : now },
+    };
+    const AND: Prisma.ShipmentWhereInput[] = [];
+    const place = (field: 'originCountry' | 'originCity' | 'destCountry' | 'destCity') => {
+      const v = q[field]?.trim();
+      if (v) AND.push({ [field]: { contains: v, mode: 'insensitive' } });
+    };
+    place('originCountry'); place('originCity'); place('destCountry'); place('destCity');
+    if (q.to) AND.push({ dateStart: { lte: q.to } });
+    if (q.minWeight !== undefined || q.maxWeight !== undefined) {
+      AND.push({ weight: { gte: q.minWeight, lte: q.maxWeight } });
+    }
+    if (q.minPrice !== undefined || q.maxPrice !== undefined) {
+      AND.push({ price: { gte: q.minPrice, lte: q.maxPrice } });
+    }
+    if (AND.length) where.AND = AND;
 
-    // Default: only show OPEN, non-expired shipments
-    where.status = this.normalizeShipmentStatusFilter(filters?.status) ?? ShipmentStatus.OPEN;
-    where.dateEnd = { gte: new Date() };
-
-    if (filters?.originCountry) {
-      where.originCountry = { contains: filters.originCountry, mode: 'insensitive' };
-    }
-    if (filters?.destCountry) {
-      where.destCountry = { contains: filters.destCountry, mode: 'insensitive' };
-    }
-    if (filters?.minWeight || filters?.maxWeight) {
-      where.weight = {};
-      if (filters.minWeight) where.weight.gte = filters.minWeight;
-      if (filters.maxWeight) where.weight.lte = filters.maxWeight;
-    }
-    if (filters?.minPrice || filters?.maxPrice) {
-      where.price = {};
-      if (filters.minPrice) where.price.gte = filters.minPrice;
-      if (filters.maxPrice) where.price.lte = filters.maxPrice;
-    }
-
-    return this.prisma.shipment.findMany({
+    const candidates = await this.prisma.shipment.findMany({
       where,
-      take: filters?.take ?? 50,
-      skip: filters?.skip ?? 0,
+      take: ShipmentsService.MAX_CANDIDATES,
+      orderBy: { createdAt: 'desc' },
       include: {
         sender: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            avatar: true,
-                verificationStatus: true,
-          },
+          select: { id: true, firstName: true, lastName: true, avatar: true, verificationStatus: true },
         },
-        _count: {
-          select: { offers: true },
-        },
+        _count: { select: { offers: true } },
       },
-      orderBy: { createdAt: 'desc' },
     });
+
+    const trip: Trip = {
+      originCountry: q.originCountry, originCity: q.originCity,
+      destCountry: q.destCountry, destCity: q.destCity,
+      from: q.from, to: q.to,
+    };
+    const sort = q.sort ?? 'relevance';
+    let ordered: any[];
+    switch (sort) {
+      case 'price':  ordered = [...candidates].sort((a, b) => b.price - a.price); break;
+      case 'weight': ordered = [...candidates].sort((a, b) => b.weight - a.weight); break;
+      case 'date':   ordered = [...candidates].sort((a, b) => a.dateStart.getTime() - b.dateStart.getTime()); break;
+      case 'newest': ordered = candidates; break;
+      default:       ordered = rankShipments(candidates, trip, now);
+    }
+
+    const skip = q.skip ?? 0;
+    return ordered.slice(skip, skip + (q.take ?? 50));
   }
 
   async findOne(id: string) {
@@ -342,78 +349,81 @@ export class ShipmentsService {
       throw new ForbiddenException('Cannot make offer on your own shipment');
     }
 
-    // Check if courier already made an offer
-    const existingOffer = await this.prisma.shipmentOffer.findFirst({
-      where: { shipmentId, courierId },
-    });
+    // Offer, conversation and first message succeed or fail together
+    return this.prisma.$transaction(async (tx) => {
+      // Check if courier already made an offer
+      const existingOffer = await tx.shipmentOffer.findFirst({
+        where: { shipmentId, courierId },
+      });
 
-    if (existingOffer) {
-      throw new ForbiddenException('You have already made an offer on this shipment');
-    }
+      if (existingOffer) {
+        throw new ForbiddenException('You have already made an offer on this shipment');
+      }
 
-    // Create the offer
-    const offer = await this.prisma.shipmentOffer.create({
-      data: {
-        ...createOfferDto,
-        shipmentId,
-        courierId,
-      },
-      include: {
-        courier: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            avatar: true,
-            verificationStatus: true,
+      // Create the offer
+      const offer = await tx.shipmentOffer.create({
+        data: {
+          ...createOfferDto,
+          shipmentId,
+          courierId,
+        },
+        include: {
+          courier: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              avatar: true,
+              verificationStatus: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    // Get or create conversation — sender is ALWAYS user1, courier is ALWAYS user2
-    const user1Id = shipment.senderId; // sender
-    const user2Id = courierId;         // courier
-    let conversation = await this.prisma.conversation.findFirst({
-      where: {
-        shipmentId,
-        OR: [
-          { user1Id, user2Id },
-          { user1Id: user2Id, user2Id: user1Id },
-        ],
-      },
-    });
-
-    if (!conversation) {
-      conversation = await this.prisma.conversation.create({
-        data: {
-          user1Id,
-          user2Id,
+      // Get or create conversation — sender is ALWAYS user1, courier is ALWAYS user2
+      const user1Id = shipment.senderId; // sender
+      const user2Id = courierId;         // courier
+      let conversation = await tx.conversation.findFirst({
+        where: {
           shipmentId,
+          OR: [
+            { user1Id, user2Id },
+            { user1Id: user2Id, user2Id: user1Id },
+          ],
         },
       });
-    }
 
-    // Create the offer message in the conversation
-    await this.prisma.message.create({
-      data: {
-        content: createOfferDto.message,
-        type: MessageCategory.OFFER,
-        conversationId: conversation.id,
-        senderId: courierId,
-      },
+      if (!conversation) {
+        conversation = await tx.conversation.create({
+          data: {
+            user1Id,
+            user2Id,
+            shipmentId,
+          },
+        });
+      }
+
+      // Create the offer message in the conversation
+      await tx.message.create({
+        data: {
+          content: createOfferDto.message,
+          type: MessageCategory.OFFER,
+          conversationId: conversation.id,
+          senderId: courierId,
+        },
+      });
+
+      // Update conversation with last message
+      await tx.conversation.update({
+        where: { id: conversation.id },
+        data: {
+          lastMessage: createOfferDto.message,
+          lastMessageAt: new Date(),
+        },
+      });
+
+      return offer;
     });
-
-    // Update conversation with last message
-    await this.prisma.conversation.update({
-      where: { id: conversation.id },
-      data: {
-        lastMessage: createOfferDto.message,
-        lastMessageAt: new Date(),
-      },
-    });
-
-    return offer;
   }
 
   /**
@@ -449,37 +459,37 @@ export class ShipmentsService {
       throw new ForbiddenException('This offer has already been processed');
     }
 
-    // Accept the offer
-    await this.prisma.shipmentOffer.update({
-      where: { id: offerId },
-      data: { status: OfferStatus.ACCEPTED },
-    });
+    // One atomic step: claim the shipment (compare-and-set on OPEN so two
+    // simultaneous accepts cannot both win), then settle the offers.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.shipment.updateMany({
+        where: { id: shipmentId, status: ShipmentStatus.OPEN },
+        data: { courierId: offer.courierId, status: ShipmentStatus.MATCHED },
+      });
+      if (claimed.count === 0) {
+        throw new ConflictException('This shipment was just matched with someone else');
+      }
 
-    // Reject all other pending offers on this shipment
-    await this.prisma.shipmentOffer.updateMany({
-      where: {
-        shipmentId,
-        id: { not: offerId },
-        status: OfferStatus.PENDING,
-      },
-      data: { status: OfferStatus.REJECTED },
-    });
+      await tx.shipmentOffer.update({
+        where: { id: offerId },
+        data: { status: OfferStatus.ACCEPTED },
+      });
+      await tx.shipmentOffer.updateMany({
+        where: { shipmentId, id: { not: offerId }, status: OfferStatus.PENDING },
+        data: { status: OfferStatus.REJECTED },
+      });
 
-    // Assign courier and move shipment to MATCHED
-    const updated = await this.prisma.shipment.update({
-      where: { id: shipmentId },
-      data: {
-        courierId: offer.courierId,
-        status: ShipmentStatus.MATCHED,
-      },
-      include: {
-        sender: {
-          select: { id: true, firstName: true, lastName: true, avatar: true, verificationStatus: true },
+      return tx.shipment.findUniqueOrThrow({
+        where: { id: shipmentId },
+        include: {
+          sender: {
+            select: { id: true, firstName: true, lastName: true, avatar: true, verificationStatus: true },
+          },
+          courier: {
+            select: { id: true, firstName: true, lastName: true, avatar: true, verificationStatus: true },
+          },
         },
-        courier: {
-          select: { id: true, firstName: true, lastName: true, avatar: true, verificationStatus: true },
-        },
-      },
+      });
     });
 
     return {
