@@ -12,6 +12,7 @@ import { styles } from './PackageDetailsScreen.styles';
 
 import { ChipGroup } from '../../components/ui';
 import { Alert } from '../../components/ui/Dialog';
+import { toLocalJpeg } from '../../utils/image';
 type WeightUnit = 'kg' | 'lb' | 'g';
 
 const QUICK_WEIGHTS: Record<WeightUnit, number[]> = {
@@ -68,7 +69,7 @@ export default function PackageDetailsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setImageUri(result.assets[0].uri);
+        setImageUri(await toLocalJpeg(result.assets[0].uri));
       }
     } catch (error) {
       console.error('Error picking image:', error);
@@ -91,7 +92,7 @@ export default function PackageDetailsScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setImageUri(result.assets[0].uri);
+        setImageUri(await toLocalJpeg(result.assets[0].uri));
       }
     } catch (error) {
       console.error('Error taking photo:', error);
@@ -209,7 +210,7 @@ export default function PackageDetailsScreen() {
 
         {imageUri ? (
           <View style={styles.imagePreviewContainer}>
-            <Image source={{ uri: imageUri }} style={styles.imagePreview} />
+            <Image key={imageUri} source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
             <TouchableOpacity style={styles.removeImageBtn} onPress={removeImage}>
               <X size={20} color={colors.textInverse} />
             </TouchableOpacity>

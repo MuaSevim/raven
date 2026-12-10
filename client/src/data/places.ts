@@ -3,31 +3,23 @@ import { normalizeText } from '../utils/text';
 
 export interface Place {
   country: string;
-  /** Empty string means "anywhere in this country". */
+  /** Empty string means "any city in this country". */
   city: string;
 }
 
 export const placeLabel = (p: Place) => (p.city ? `${p.city}, ${p.country}` : p.country);
 
-const ALL: (Place & { key: string })[] = Object.entries(CURATED_CITIES).flatMap(([country, cities]) => [
-  { country, city: '', key: normalizeText(country) },
-  ...cities.map((city) => ({ country, city, key: normalizeText(`${city} ${country}`) })),
-]);
+/** Turkey first (pilot market), then alphabetical. */
+export const COUNTRIES: string[] = Object.keys(CURATED_CITIES).sort((a, b) =>
+  a === 'Turkey' ? -1 : b === 'Turkey' ? 1 : a.localeCompare(b),
+);
 
-/** Turkey first (pilot market), then alphabetical. Empty query returns the most likely picks. */
-export function searchPlaces(query: string, limit = 40, cityOnly = false): Place[] {
+export const citiesOf = (country: string): string[] => CURATED_CITIES[country] ?? [];
+
+export const filterByQuery = (items: string[], query: string): string[] => {
   const q = normalizeText(query);
-  if (!q) {
-    return ALL.filter((p) => p.country === 'Turkey' && p.city).slice(0, 12).map(({ country, city }) => ({ country, city }));
-  }
-  const starts: Place[] = [];
-  const contains: Place[] = [];
-  for (const p of ALL) {
-    if (cityOnly && !p.city) continue;
-    const city = normalizeText(p.city || p.country);
-    if (city.startsWith(q)) starts.push({ country: p.country, city: p.city });
-    else if (p.key.includes(q)) contains.push({ country: p.country, city: p.city });
-    if (starts.length >= limit) break;
-  }
-  return [...starts, ...contains].slice(0, limit);
-}
+  if (!q) return items;
+  const starts = items.filter((i) => normalizeText(i).startsWith(q));
+  const contains = items.filter((i) => !normalizeText(i).startsWith(q) && normalizeText(i).includes(q));
+  return [...starts, ...contains];
+};

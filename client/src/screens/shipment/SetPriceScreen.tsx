@@ -8,7 +8,7 @@ import { StepHeader, BottomButton } from '../../components/shipment/StepComponen
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors } from '../../theme';
 import { CURRENCIES, getCurrencySymbol } from '../../utils/format';
-import { priceRule, convertPrice, suggestPrice, toKg } from '../../utils/pricing';
+import { priceRule, convertPrice, suggestPrice, toKg, scopeOf } from '../../utils/pricing';
 import { styles } from './SetPriceScreen.styles';
 
 import { ChipGroup } from '../../components/ui';
@@ -17,8 +17,9 @@ export default function SetPriceScreen() {
   const { draft, setDraft, totalSteps } = useShipmentStore();
 
   const [currency, setCurrency] = useState(draft.currency);
-  const { min: MIN_PRICE, max: MAX_PRICE, step: STEP } = priceRule(currency);
-  const suggested = suggestPrice(toKg(draft.weight, draft.weightUnit), currency);
+  const scope = scopeOf(draft.originCountry, draft.destCountry);
+  const { min: MIN_PRICE, max: MAX_PRICE, step: STEP } = priceRule(currency, scope);
+  const suggested = suggestPrice(toKg(draft.weight, draft.weightUnit), currency, scope);
   const [price, setPrice] = useState(draft.price || suggested);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -132,7 +133,7 @@ export default function SetPriceScreen() {
           options={CURRENCIES.map((c) => ({ value: c.code, label: `${c.symbol} ${c.code}` }))}
           value={currency}
           onChange={(code) => {
-            setPrice((p) => convertPrice(p, currency, code));
+            setPrice((p) => convertPrice(p, currency, code, scope));
             setCurrency(code);
           }}
         />

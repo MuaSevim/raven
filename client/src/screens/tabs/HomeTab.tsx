@@ -95,6 +95,12 @@ export default function HomeTab() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textPrimary} />}
       >
+        {!noticeClosed && (
+          <View style={[styles.block, { marginTop: spacing.sm, marginBottom: spacing.sm }]}>
+            <VerificationNotice onDismiss={() => setNoticeClosed(true)} />
+          </View>
+        )}
+
         <View style={styles.header}>
           <Text style={styles.logo}>Raven</Text>
           <TouchableOpacity style={styles.inbox} onPress={() => navigation.navigate('Inbox')} accessibilityLabel="Messages">
@@ -109,12 +115,6 @@ export default function HomeTab() {
 
         <Text style={styles.greeting}>{firstName ? `Hi, ${firstName}` : 'Welcome'}</Text>
         <Text style={styles.sub}>Send something across the border, or earn on your next trip.</Text>
-
-        {!noticeClosed && (
-          <View style={styles.block}>
-            <VerificationNotice onDismiss={() => setNoticeClosed(true)} />
-          </View>
-        )}
 
         <View style={styles.tiles}>
           <TouchableOpacity style={[styles.tile, styles.tilePrimary]} onPress={startDelivery} activeOpacity={0.85}>

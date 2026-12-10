@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Calendar, Package, FileText, Mail, Box, BadgeCheck, ArrowRight } from 'lucide-react-native';
 import type { Shipment } from '../../types/api';
 import { colors, typography, spacing, borderRadius } from '../../theme';
@@ -18,25 +18,30 @@ export function ShipmentCard({ shipment, onPress }: { shipment: Shipment; onPres
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>
-      <View style={styles.top}>
-        <View style={styles.route}>
-          <Text style={styles.city} numberOfLines={1}>{shipment.originCity}</Text>
-          <ArrowRight size={16} color={colors.textTertiary} />
-          <Text style={styles.city} numberOfLines={1}>{shipment.destCity}</Text>
-        </View>
-        <Text style={styles.price}>{getCurrencySymbol(shipment.currency)}{shipment.price}</Text>
-      </View>
+      <View style={styles.row}>
+        {shipment.imageUrl ? <Image source={{ uri: shipment.imageUrl }} style={styles.thumb} /> : null}
+        <View style={styles.main}>
+          <View style={styles.top}>
+            <View style={styles.route}>
+              <Text style={styles.city} numberOfLines={1}>{shipment.originCity}</Text>
+              <ArrowRight size={16} color={colors.textTertiary} />
+              <Text style={styles.city} numberOfLines={1}>{shipment.destCity}</Text>
+            </View>
+            <Text style={styles.price}>{getCurrencySymbol(shipment.currency)}{shipment.price}</Text>
+          </View>
 
-      <View style={styles.meta}>
-        <View style={styles.metaItem}>
-          <Calendar size={14} color={colors.textSecondary} />
-          <Text style={styles.metaText}>
-            {formatDate(shipment.dateStart ?? '')} – {formatDate(shipment.dateEnd ?? '')}
-          </Text>
-        </View>
-        <View style={styles.metaItem}>
-          <TypeIcon size={14} color={colors.textSecondary} />
-          <Text style={styles.metaText}>{shipment.weight} {shipment.weightUnit}</Text>
+          <View style={styles.meta}>
+            <View style={styles.metaItem}>
+              <Calendar size={14} color={colors.textSecondary} />
+              <Text style={styles.metaText}>
+                {formatDate(shipment.dateStart ?? '')} – {formatDate(shipment.dateEnd ?? '')}
+              </Text>
+            </View>
+            <View style={styles.metaItem}>
+              <TypeIcon size={14} color={colors.textSecondary} />
+              <Text style={styles.metaText}>{shipment.weight} {shipment.weightUnit}</Text>
+            </View>
+          </View>
         </View>
       </View>
 
@@ -74,6 +79,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
+  row: { flexDirection: 'row', gap: spacing.md },
+  main: { flex: 1, gap: spacing.sm },
+  thumb: { width: 64, height: 64, borderRadius: borderRadius.lg, backgroundColor: colors.backgroundSecondary },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   route: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   city: { flexShrink: 1, fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize.lg, color: colors.textPrimary },

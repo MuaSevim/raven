@@ -1,14 +1,13 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { View, Text, FlatList, TouchableOpacity, RefreshControl, StyleSheet } from 'react-native';
+import { View, Text, FlatList, ScrollView, TouchableOpacity, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { Plus, X, ArrowRight, PackageSearch } from 'lucide-react-native';
+import { Plus, Minus, Check, PackageSearch } from 'lucide-react-native';
 import { api } from '../../utils/api';
 import type { Shipment } from '../../types/api';
-import { colors, typography, spacing, borderRadius } from '../../theme';
+import { colors, typography, spacing } from '../../theme';
 import { ShipmentCard } from '../../components/shipment/ShipmentCard';
-import { ChipGroup, PlaceSheet, Button, Loader } from '../../components/ui';
-import { VerificationNotice } from '../../components/ui';
+import { FilterPill, ChipGroup, PlaceSheet, Sheet, Button, Loader } from '../../components/ui';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCachedLoad } from '../../hooks/useCachedLoad';
 import { useStartDelivery } from '../../hooks/useVerificationGate';
@@ -23,24 +22,7 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
 ];
 
-/** One tappable end of the route. Shows the choice, with a clear button once set. */
-function RouteField({ label, place, onPress, onClear }: { label: string; place: Place | null; onPress: () => void; onClear: () => void }) {
-  return (
-    <TouchableOpacity style={styles.field} onPress={onPress} activeOpacity={0.8}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.fieldLabel}>{label}</Text>
-        <Text style={[styles.fieldValue, !place && styles.fieldEmpty]} numberOfLines={1}>
-          {place ? placeLabel(place) : 'Anywhere'}
-        </Text>
-      </View>
-      {place ? (
-        <TouchableOpacity onPress={onClear} hitSlop={10}>
-          <X size={16} color={colors.textSecondary} />
-        </TouchableOpacity>
-      ) : null}
-    </TouchableOpacity>
-  );
-}
+const WEIGHT_PRESETS = [1, 2, 5, 10, 15, 20];
 
 export default function DeliveriesTab() {
   const navigation = useNavigation<any>();
@@ -51,6 +33,9 @@ export default function DeliveriesTab() {
   const [to, setTo] = useState<Place | null>(null);
   const [sort, setSort] = useState<Sort>('date');
   const [picker, setPicker] = useState<'from' | 'to' | null>(null);
+  const [maxWeight, setMaxWeight] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<'weight' | 'sort' | null>(null);
+  const [weightDraft, setWeightDraft] = useState(5);
 
   // Start from the user's home country when they told us where they are based
   useEffect(() => {
@@ -65,10 +50,11 @@ export default function DeliveriesTab() {
       originCity: from?.city,
       destCountry: to?.country,
       destCity: to?.city,
+      maxWeight: maxWeight ?? undefined,
       sort,
       take: PAGE,
     }),
-    [from, to, sort],
+    [from, to, sort, maxWeight],
   );
   const queryKey = JSON.stringify(search);
 
@@ -109,7 +95,7 @@ export default function DeliveriesTab() {
     }
   }, [exhausted, firstPage.length, raw.length, search]);
 
-  const hasFilters = Boolean(from || to);
+  const hasFilters = Boolean(from || to || maxWeight);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -120,14 +106,18 @@ export default function DeliveriesTab() {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.routeBar}>
-        <RouteField label="From" place={from} onPress={() => setPicker('from')} onClear={() => setFrom(null)} />
-        <ArrowRight size={18} color={colors.textTertiary} />
-        <RouteField label="To" place={to} onPress={() => setPicker('to')} onClear={() => setTo(null)} />
-      </View>
-
-      <View style={styles.sortRow}>
-        <ChipGroup options={SORTS} value={sort} onChange={setSort} />
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <FilterPill label="From" value={from ? placeLabel(from) : null} onPress={() => setPicker('from')} onClear={() => setFrom(null)} />
+          <FilterPill label="To" value={to ? placeLabel(to) : null} onPress={() => setPicker('to')} onClear={() => setTo(null)} />
+          <FilterPill
+            label="Up to"
+            value={maxWeight ? `${maxWeight} kg` : null}
+            onPress={() => { setWeightDraft(maxWeight ?? 5); setSheet('weight'); }}
+            onClear={() => setMaxWeight(null)}
+          />
+          <FilterPill label="Sort" value={SORTS.find((x) => x.value === sort)?.label} onPress={() => setSheet('sort')} />
+        </ScrollView>
       </View>
 
       {loading ? (
@@ -147,11 +137,6 @@ export default function DeliveriesTab() {
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.textPrimary} />}
-          ListHeaderComponent={
-            <View style={{ marginBottom: spacing.md }}>
-              <VerificationNotice />
-            </View>
-          }
           ListFooterComponent={loadingMore ? <View style={styles.footer}><Loader size="small" color={colors.textSecondary} /></View> : <View style={{ height: spacing.xl }} />}
           ListEmptyComponent={
             <View style={styles.empty}>
@@ -161,7 +146,7 @@ export default function DeliveriesTab() {
                 {hasFilters ? 'Try a different city, or look everywhere.' : 'Be the first to post one.'}
               </Text>
               {hasFilters ? (
-                <Button title="Show everything" variant="outline" size="md" fullWidth={false} onPress={() => { setFrom(null); setTo(null); }} />
+                <Button title="Show everything" variant="outline" size="md" fullWidth={false} onPress={() => { setFrom(null); setTo(null); setMaxWeight(null); }} />
               ) : (
                 <Button title="Post a delivery" size="md" fullWidth={false} onPress={startDelivery} />
               )}
@@ -175,9 +160,35 @@ export default function DeliveriesTab() {
         title={picker === 'from' ? 'Leaving from' : 'Going to'}
         allowClear
         onClear={() => (picker === 'from' ? setFrom(null) : setTo(null))}
+        value={picker === 'from' ? from : to}
         onSelect={(p) => (picker === 'from' ? setFrom(p) : setTo(p))}
         onClose={() => setPicker(null)}
       />
+
+      <Sheet visible={sheet === 'weight'} title="Maximum weight" onClose={() => setSheet(null)}>
+        <View style={styles.stepper}>
+          <TouchableOpacity style={styles.stepBtn} onPress={() => setWeightDraft((w) => Math.max(1, w - 1))}>
+            <Minus size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.stepValue}>{weightDraft} kg</Text>
+          <TouchableOpacity style={styles.stepBtn} onPress={() => setWeightDraft((w) => Math.min(50, w + 1))}>
+            <Plus size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
+        <ChipGroup options={WEIGHT_PRESETS.map((w) => ({ value: w, label: `${w} kg` }))} value={weightDraft} onChange={setWeightDraft} />
+        <Text style={styles.sheetHint}>Show packages that weigh up to this much.</Text>
+        <Button title="Apply" onPress={() => { setMaxWeight(weightDraft); setSheet(null); }} />
+        {maxWeight ? <Button title="Any weight" variant="ghost" onPress={() => { setMaxWeight(null); setSheet(null); }} /> : null}
+      </Sheet>
+
+      <Sheet visible={sheet === 'sort'} title="Sort by" onClose={() => setSheet(null)}>
+        {SORTS.map((o) => (
+          <TouchableOpacity key={o.value} style={styles.sortRowItem} onPress={() => { setSort(o.value); setSheet(null); }}>
+            <Text style={styles.sortText}>{o.label}</Text>
+            {sort === o.value ? <Check size={20} color={colors.textPrimary} /> : null}
+          </TouchableOpacity>
+        ))}
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -187,21 +198,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['3xl'], color: colors.textPrimary },
   addButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center' },
-  routeBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  field: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.backgroundSecondary,
-    borderRadius: borderRadius.xl,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  fieldLabel: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.xs, color: colors.textSecondary },
-  fieldValue: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: colors.textPrimary },
-  fieldEmpty: { color: colors.textTertiary },
-  sortRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  filters: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+  stepBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.backgroundSecondary, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { minWidth: 110, textAlign: 'center', fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['3xl'], color: colors.textPrimary },
+  sheetHint: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary, textAlign: 'center' },
+  sortRowItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
+  sortText: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.lg, color: colors.textPrimary },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingVertical: spacing.lg, alignItems: 'center' },

@@ -25,11 +25,12 @@ const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 const PREFIX = 'seed-tr-';
 
-const PEOPLE: [string, string, string][] = [
-  ['Elif', 'Yılmaz', 'İstanbul'], ['Mehmet', 'Kaya', 'Ankara'], ['Zeynep', 'Demir', 'İzmir'],
-  ['Can', 'Şahin', 'Antalya'], ['Ayşe', 'Çelik', 'Bursa'], ['Burak', 'Aydın', 'İstanbul'],
-  ['Selin', 'Arslan', 'Ankara'], ['Emre', 'Doğan', 'İzmir'], ['Defne', 'Koç', 'İstanbul'],
-  ['Kerem', 'Öztürk', 'Antalya'], ['Naz', 'Aksoy', 'Bursa'], ['Onur', 'Polat', 'İstanbul'],
+// [first, last, home city, portrait gender, portrait number] - portraits are real-looking photos from randomuser.me
+const PEOPLE: [string, string, string, 'men' | 'women', number][] = [
+  ['Elif', 'Yılmaz', 'İstanbul', 'women', 44], ['Mehmet', 'Kaya', 'Ankara', 'men', 32], ['Zeynep', 'Demir', 'İzmir', 'women', 65],
+  ['Can', 'Şahin', 'Antalya', 'men', 75], ['Ayşe', 'Çelik', 'Bursa', 'women', 12], ['Burak', 'Aydın', 'İstanbul', 'men', 11],
+  ['Selin', 'Arslan', 'Ankara', 'women', 90], ['Emre', 'Doğan', 'İzmir', 'men', 52], ['Defne', 'Koç', 'İstanbul', 'women', 28],
+  ['Kerem', 'Öztürk', 'Antalya', 'men', 18], ['Naz', 'Aksoy', 'Bursa', 'women', 33], ['Onur', 'Polat', 'İstanbul', 'men', 64],
 ];
 
 // [origin, dest] using city + country
@@ -56,6 +57,14 @@ const pick = <T,>(xs: T[]) => xs[rnd(0, xs.length - 1)];
 const days = (n: number) => new Date(Date.now() + n * 86400000);
 const intl = (r: (typeof ROUTES)[number]) => r[1] !== r[3];
 
+/** Same scale the app suggests, with some human variation, rounded to ₺50. */
+const price = (international: boolean, kg: number) => {
+  const base = international ? 600 : 200;
+  const perKg = international ? 300 : 60;
+  const raw = (base + perKg * kg) * (0.85 + Math.random() * 0.4);
+  return Math.max(150, Math.round(raw / 50) * 50);
+};
+
 async function remove() {
   const travels = await prisma.travel.deleteMany({ where: { travelerId: { startsWith: PREFIX } } });
   const ships = await prisma.shipment.deleteMany({ where: { senderId: { startsWith: PREFIX } } });
@@ -65,7 +74,7 @@ async function remove() {
 
 async function create() {
   const ids: string[] = [];
-  for (const [i, [firstName, lastName, city]] of PEOPLE.entries()) {
+  for (const [i, [firstName, lastName, city, gender, portrait]] of PEOPLE.entries()) {
     const id = `${PREFIX}${String(i + 1).padStart(2, '0')}`;
     ids.push(id);
     const data = {
@@ -79,7 +88,7 @@ async function create() {
       city,
       dateOfBirth: new Date(rnd(1980, 2000), rnd(0, 11), rnd(1, 28)),
       verificationStatus: 'verified' as const,
-      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(firstName + ' ' + lastName)}&background=111111&color=ffffff&size=200`,
+      avatar: `https://randomuser.me/api/portraits/${gender}/${portrait}.jpg`,
     };
     await prisma.user.upsert({ where: { id }, update: data, create: { id, ...data } });
   }
@@ -97,7 +106,8 @@ async function create() {
           originCountry: r[1], originCity: r[0], destCountry: r[3], destCity: r[2],
           weight, weightUnit: 'kg', content, packageType: packageType as any,
           dateStart: days(start), dateEnd: days(start + rnd(4, 12)),
-          price: intl(r) ? rnd(18, 60) * 50 : rnd(5, 24) * 50,
+          price: price(intl(r), weight),
+          imageUrl: `https://picsum.photos/seed/raven-${i}-${rnd(1, 9999)}/800/600`,
           currency: 'TRY', status: 'OPEN',
           senderFullName: `${person[0]} ${person[1]}`, senderPhoneCode: '+90',
           senderId: sender,
@@ -116,7 +126,7 @@ async function create() {
           fromCountry: r[1], fromCity: r[0], toCountry: r[3], toCity: r[2],
           departureDate: days(dep), arrivalDate: days(dep),
           availableWeight: rnd(2, 15), weightUnit: 'kg',
-          pricePerKg: intl(r) ? rnd(4, 12) * 50 : rnd(1, 5) * 50, currency: 'TRY',
+          pricePerKg: intl(r) ? rnd(5, 8) * 50 : rnd(1, 2) * 50, currency: 'TRY',
           travelerId: pick(ids),
         },
       });

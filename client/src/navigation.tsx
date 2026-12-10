@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useRef } from "react";
 import { View, StyleSheet } from 'react-native';
-import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
+import { NavigationContainer, DefaultTheme, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
 import * as Linking from "expo-linking";
@@ -100,11 +100,17 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Light, flat theme: the default theme paints grey behind screens, which shows as a dark flash on transitions
+const appTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: colors.background, card: colors.background, border: colors.border, primary: colors.textPrimary },
+};
+
 // Keep splash screen visible while loading fonts
 SplashScreen.preventAutoHideAsync();
 
 export default function Navigation() {
-  const { user, loading, setLoading } = useAuthStore();
+  const { user, loading } = useAuthStore();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const pendingUrlRef = useRef<string | null>(null);
 
@@ -115,12 +121,10 @@ export default function Navigation() {
     Inter_700Bold,
   });
 
+  // Reveal the app as soon as fonts are ready; the bird loader covers the wait for auth
   useEffect(() => {
-    // Set loading to false once fonts are ready
-    if (fontsLoaded) {
-      setLoading(false);
-    }
-  }, [fontsLoaded, setLoading]);
+    if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded]);
 
   const handleIncomingUrl = useCallback(
     (url: string) => {
@@ -162,20 +166,16 @@ export default function Navigation() {
   }, [handleIncomingUrl]);
 
   const onLayoutRootView = useCallback(async () => {
-    if (fontsLoaded && !loading) {
-      await SplashScreen.hideAsync();
-    }
-
     if (pendingUrlRef.current && navigationRef.isReady()) {
       handleIncomingUrl(pendingUrlRef.current);
       pendingUrlRef.current = null;
     }
-  }, [fontsLoaded, loading, handleIncomingUrl, navigationRef]);
+  }, [handleIncomingUrl, navigationRef]);
 
   if (!fontsLoaded || loading) {
     return (
       <View style={styles.loadingContainer}>
-        <Loader size="large" color={colors.primary} />
+        <Loader size="large" color={colors.textPrimary} />
       </View>
     );
   }
@@ -183,11 +183,13 @@ export default function Navigation() {
   const hasUser = Boolean(user);
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={onLayoutRootView}>
+    <NavigationContainer ref={navigationRef} onReady={onLayoutRootView} theme={appTheme}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
+          animationDuration: 220,
+          contentStyle: { backgroundColor: colors.background },
           gestureEnabled: true,
         }}
       >

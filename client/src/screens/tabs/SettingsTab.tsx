@@ -15,7 +15,6 @@ import { useAuthStore } from '../../store/useAuthStore';
 
 import Button from '../../components/ui/Button';
 import StatusChip from '../../components/ui/StatusChip';
-import VerificationNotice from '../../components/ui/VerificationNotice';
 import { useVerificationStore } from '../../store/useVerificationStore';
 import { Alert } from '../../components/ui/Dialog';
 // =============================================================================
@@ -86,10 +85,6 @@ export default function SettingsTab() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        <View style={{ marginBottom: spacing.lg }}>
-          <VerificationNotice />
-        </View>
-
         {/* Account */}
         <View style={styles.group}>
           <SettingsItem

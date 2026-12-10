@@ -12,3 +12,4 @@ export { default as VerificationNotice } from './VerificationNotice';
 export { default as Avatar } from './Avatar';
 export { default as PlaceSheet } from './PlaceSheet';
 export { default as Sheet } from './Sheet';
+export { default as FilterPill } from './FilterPill';

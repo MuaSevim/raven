@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { StyleSheet, Platform, View, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useFocusEffect } from '@react-navigation/native';
+import { PlatformPressable } from '@react-navigation/elements';
 import {
   Home,
   Package,
@@ -14,16 +15,12 @@ import ProfileScreen from '../screens/ProfileScreen';
 import { colors, typography, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
-import { useVerificationStore } from '../store/useVerificationStore';
 
 const Tab = createBottomTabNavigator();
 
 export default function MainTabNavigator() {
   const { user } = useAuthStore();
   const [unreadCount, setUnreadCount] = useState(0);
-  const verificationStatus = useVerificationStore((s) => s.status);
-  const refreshVerification = useVerificationStore((s) => s.refresh);
-  const needsVerification = verificationStatus !== null && verificationStatus !== 'verified';
 
   // Fetch unread count
   useFocusEffect(
@@ -45,16 +42,14 @@ export default function MainTabNavigator() {
     }, [user])
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      if (user) refreshVerification();
-    }, [user])
-  );
-
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        // Light cross-fade, white scene: no grey flash or ripple when switching tabs
+        animation: 'fade',
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarButton: (props) => <PlatformPressable {...props} pressColor="transparent" pressOpacity={1} />,
         tabBarActiveTintColor: colors.textPrimary,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarStyle: styles.tabBar,
@@ -128,7 +123,6 @@ export default function MainTabNavigator() {
                 color={color}
                 strokeWidth={focused ? 2.5 : 1.5}
               />
-              {needsVerification && !focused && <View style={styles.profileDot} />}
             </View>
           ),
         }}

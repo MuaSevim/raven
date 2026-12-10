@@ -168,6 +168,7 @@ export interface ShipmentSearch {
   from?: string;
   to?: string;
   sort?: 'relevance' | 'newest' | 'price' | 'weight' | 'date';
+  maxWeight?: number;
   take?: number;
   skip?: number;
 }
