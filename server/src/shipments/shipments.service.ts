@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
 import { CreateOfferDto } from './dto/create-offer.dto';
@@ -11,7 +12,7 @@ export class ShipmentsService {
   /** Upper bound on rows ranked in memory per request. */
   private static readonly MAX_CANDIDATES = 300;
 
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService, private mail: MailService) { }
 
   private normalizeShipmentStatus(status: string): ShipmentStatus {
     const normalized = status?.toUpperCase();
@@ -351,7 +352,7 @@ export class ShipmentsService {
     }
 
     // Offer, conversation and first message succeed or fail together
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       // Check if courier already made an offer
       const existingOffer = await tx.shipmentOffer.findFirst({
         where: { shipmentId, courierId },
@@ -426,6 +427,20 @@ export class ShipmentsService {
       // conversationId lets the app open the chat without another round trip
       return { ...offer, conversationId: conversation.id };
     });
+
+    // Tell the sender (best effort, never blocks the offer)
+    void this.prisma.user
+      .findUnique({ where: { id: shipment.senderId }, select: { email: true } })
+      .then((sender) =>
+        this.mail.offerReceived(
+          sender?.email,
+          `${created.courier.firstName ?? ''} ${created.courier.lastName ?? ''}`.trim() || 'A traveler',
+          `${shipment.originCity} → ${shipment.destCity}`,
+        ),
+      )
+      .catch(() => undefined);
+
+    return created;
   }
 
   /**
@@ -493,6 +508,18 @@ export class ShipmentsService {
         },
       });
     });
+
+    // Tell the courier (best effort)
+    void this.prisma.user
+      .findUnique({ where: { id: offer.courierId }, select: { email: true } })
+      .then((courier) =>
+        this.mail.offerAccepted(
+          courier?.email,
+          `${updated.sender.firstName ?? ''} ${updated.sender.lastName ?? ''}`.trim() || 'The sender',
+          `${updated.originCity} → ${updated.destCity}`,
+        ),
+      )
+      .catch(() => undefined);
 
     return {
       shipment: updated,

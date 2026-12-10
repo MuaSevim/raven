@@ -1,12 +1,13 @@
 import { Injectable, OnModuleInit, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { MailService } from '../mail/mail.service';
 import { initializeFirebase, getFirebaseAdmin } from './firebase-admin';
 import { CreateUserDto, SyncUserDto, UpdateUserDto } from './dto/auth.dto';
 
 
 @Injectable()
 export class AuthService implements OnModuleInit {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService, private mail: MailService) { }
 
   private buildDateOfBirth(day?: number, month?: number, year?: number): Date | undefined {
     if (day == null || month == null || year == null) {
@@ -141,6 +142,7 @@ export class AuthService implements OnModuleInit {
       },
     });
 
+    this.mail.welcome(user.email, user.firstName);
     return this.mapUserForClient(user)!;
   }
 
