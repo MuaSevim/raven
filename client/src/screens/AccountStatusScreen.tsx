@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ArrowLeft, FileText, ShieldCheck, User, CheckCircle, ChevronRight } from 'lucide-react-native';
+import { ArrowLeft, ShieldCheck, User, CheckCircle, ChevronRight } from 'lucide-react-native';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { api } from '../utils/api';
 import { invalidateCache } from '../utils/cache';
@@ -82,28 +82,6 @@ export default function AccountStatusScreen() {
             onPress={() => navigation.navigate('UploadPassport')}
           >
             <Text style={styles.primaryButtonText}>Upload Document</Text>
-            <ChevronRight size={18} color={colors.textInverse} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.iconBadge}>
-              <FileText size={20} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.cardTitle}>Criminal Record</Text>
-            <View style={[styles.statusPill, status.documentUrl ? styles.statusOk : styles.statusPending]}>
-              <Text style={styles.statusText}>{status.documentUrl ? 'Uploaded' : 'Unverified'}</Text>
-            </View>
-          </View>
-          <Text style={styles.cardDescription}>
-            Ensure trust and safety within the Raven network.
-          </Text>
-          <TouchableOpacity
-            style={styles.primaryButton}
-            onPress={() => navigation.navigate('UploadCriminalRecord')}
-          >
-            <Text style={styles.primaryButtonText}>Verify Status</Text>
             <ChevronRight size={18} color={colors.textInverse} />
           </TouchableOpacity>
         </View>
