@@ -12,7 +12,10 @@ export const LOCAL_NETWORK_IP = '192.168.1.105';
 
 
 // API URL for the backend server
-export const API_URL = `http://${LOCAL_NETWORK_IP}:3000`;
+// EXPO_PUBLIC_API_URL (set in eas.json per build profile, or client/.env) wins.
+// Falls back to your laptop for local development.
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL ?? `http://${LOCAL_NETWORK_IP}:3000`;
 
 // Quick guide to find your IP:
 // Windows: Run 'ipconfig' in terminal, look for "IPv4 Address"
