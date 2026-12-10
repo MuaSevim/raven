@@ -11,7 +11,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://raven-production-6c31d47d.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://raven-production-6c31d47d.up.railway.app",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c5f5b5e1d2b3e2023b9a60b290e0d762@o4512576659193856.ingest.de.sentry.io/4512576707756112"
       },
       "android": {
         "buildType": "apk"
@@ -20,7 +21,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://raven-production-6c31d47d.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://raven-production-6c31d47d.up.railway.app",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://c5f5b5e1d2b3e2023b9a60b290e0d762@o4512576659193856.ingest.de.sentry.io/4512576707756112"
       }
     }
   },
