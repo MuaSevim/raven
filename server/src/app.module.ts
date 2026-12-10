@@ -12,6 +12,7 @@ import { ConversationsModule } from './conversations/conversations.module';
 import { PaymentsModule } from './payments/payments.module';
 import { UsersModule } from './users/users.module';
 import { UploadsModule } from './uploads/uploads.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { UploadsModule } from './uploads/uploads.module';
     PaymentsModule,
     UsersModule,
     UploadsModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [
