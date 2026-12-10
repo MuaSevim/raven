@@ -23,7 +23,7 @@ export default function SetPriceScreen() {
   const [sliderWidth, setSliderWidth] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const sliderLeftRef = React.useRef(0);
-  const sliderRef = React.useRef<View>(null);
+  const sliderRef = React.useRef<React.ComponentRef<typeof View>>(null);
 
   const updatePriceFromPosition = useCallback((x: number) => {
     if (sliderWidth <= 0) return;
