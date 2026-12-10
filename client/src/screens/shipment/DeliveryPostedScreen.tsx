@@ -5,6 +5,7 @@ import { MapPin, Calendar, DollarSign, User, Check } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors, typography, spacing, borderRadius } from '../../theme';
+import { getCurrencySymbol } from '../../utils/format';
 
 /**
  * @deprecated This screen is replaced by ReviewShipmentScreen success flow
@@ -26,14 +27,6 @@ export default function DeliveryPostedScreen() {
   
   const dateRange = `${formatDate(draft.dateStart || shipment?.dateStart)} - ${formatDate(draft.dateEnd || shipment?.dateEnd)}`;
   
-  const getCurrencySymbol = () => {
-    switch (draft.currency || shipment?.currency) {
-      case 'EUR': return '';
-      case 'GBP': return '';
-      case 'SEK': return 'kr';
-      default: return '$';
-    }
-  };
   
   const handleDone = () => {
     resetDraft();
@@ -92,7 +85,7 @@ export default function DeliveryPostedScreen() {
           <View style={styles.infoContent}>
             <Text style={styles.infoLabel}>Your Offer</Text>
             <Text style={styles.infoTitle}>
-              {getCurrencySymbol()}{draft.price || shipment?.price}
+              {getCurrencySymbol(draft.currency || shipment?.currency)}{draft.price || shipment?.price}
             </Text>
           </View>
         </View>

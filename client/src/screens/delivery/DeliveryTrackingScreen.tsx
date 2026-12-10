@@ -28,6 +28,7 @@ import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/nativ
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
 import { colors, typography, spacing, borderRadius } from '../../theme';
+import { getCurrencySymbol, formatDateWithYear as formatDate } from '../../utils/format';
 
 interface DeliveryDetails {
   id: string;
@@ -60,23 +61,6 @@ interface DeliveryDetails {
   currency: string;
   createdAt: string;
   role: 'sender' | 'courier';
-}
-
-function getCurrencySymbol(currency: string) {
-  switch (currency) {
-    case 'EUR': return '€';
-    case 'GBP': return '£';
-    default: return '$';
-  }
-}
-
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }
 
 const STATUS_STEPS = [

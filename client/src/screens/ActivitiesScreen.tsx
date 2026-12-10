@@ -15,6 +15,7 @@ import { colors, typography, spacing, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
 import type { Shipment, ShipmentOffer, PaymentTransaction } from '../types/api';
+import { getCurrencySymbol } from '../utils/format';
 
 interface ActivityItem {
     id: string;
@@ -27,15 +28,6 @@ interface ActivityItem {
     destination: string;
     date: string;
     meta?: Record<string, unknown>;
-}
-
-function getCurrencySymbol(currency: string) {
-    switch (currency) {
-        case 'EUR': return '€';
-        case 'GBP': return '£';
-        case 'SEK': return 'kr';
-        default: return '$';
-    }
 }
 
 export default function ActivitiesScreen() {

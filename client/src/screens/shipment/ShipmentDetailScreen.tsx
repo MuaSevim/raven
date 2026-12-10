@@ -34,6 +34,7 @@ import { chatService } from '../../services/chatService';
 import type { Shipment } from '../../types/api';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import SkeletonLoader from '../../components/home/SkeletonLoader';
+import { getCurrencySymbol, formatDate } from '../../utils/format';
 
 // =============================================================================
 // TYPES
@@ -47,8 +48,6 @@ interface UserOffer {
   conversationId?: string;
 }
 
-const getCurrencySymbol = (c: string) => ({ EUR: '€', GBP: '£', SEK: 'kr' }[c] || '$');
-const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 // =============================================================================
 // MAIN COMPONENT
@@ -335,8 +334,6 @@ export default function ShipmentDetailScreen() {
   const isMySender = shipment.sender?.id === user?.uid;
   const currencySymbol = getCurrencySymbol(shipment.currency);
   const senderName = `${shipment.sender?.firstName || ''} ${shipment.sender?.lastName || ''}`.trim() || 'Unknown';
-  const platformFee = Math.round(shipment.price * 0.10);
-  const travelerReceives = shipment.price - platformFee;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -441,23 +438,12 @@ export default function ShipmentDetailScreen() {
           <Text style={styles.earningsTitle}>Your Earnings</Text>
 
           <View style={styles.earningsMainRow}>
-            <Text style={styles.earningsAmount}>{currencySymbol}{travelerReceives}</Text>
-            <View style={styles.afterFeesBadge}>
-              <Text style={styles.afterFeesText}>After fees</Text>
-            </View>
+            <Text style={styles.earningsAmount}>{currencySymbol}{shipment.price}</Text>
           </View>
 
           <View style={styles.earningsDivider} />
 
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Sender offers</Text>
-            <Text style={styles.breakdownValue}>{currencySymbol}{shipment.price}</Text>
-          </View>
-
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Platform fee (10%)</Text>
-            <Text style={[styles.breakdownValue, styles.breakdownValueNegative]}>-{currencySymbol}{platformFee}</Text>
-          </View>
+          <Text style={styles.breakdownLabel}>Paid directly by the sender. Raven takes no fee.</Text>
         </View>
 
         {/* Posted By */}

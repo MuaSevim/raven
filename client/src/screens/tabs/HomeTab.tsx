@@ -24,6 +24,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
 import { ActivityItem, ActivitySkeleton } from '../../components/home';
 import type { Shipment, ShipmentOffer, PaymentTransaction } from '../../types/api';
+import { getCurrencySymbol } from '../../utils/format';
 
 // =============================================================================
 // TYPES
@@ -46,11 +47,6 @@ interface ActivityData {
 // =============================================================================
 // HELPER FUNCTIONS
 // =============================================================================
-
-const getCurrencySymbol = (currency: string): string => {
-  const symbols: Record<string, string> = { EUR: '€', GBP: '£', SEK: 'kr', USD: '$' };
-  return symbols[currency] || '$';
-};
 
 // =============================================================================
 // MAIN COMPONENT

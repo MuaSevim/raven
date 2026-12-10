@@ -34,6 +34,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
 import type { Shipment } from '../types/api';
 import { colors, typography, spacing, borderRadius } from '../theme';
+import { getCurrencySymbol, formatDate } from '../utils/format';
 
 // =============================================================================
 // TYPES
@@ -45,8 +46,6 @@ type ShipmentDetails = Shipment;
 // HELPERS
 // =============================================================================
 
-const getCurrencySymbol = (c: string) => ({ EUR: '€', GBP: '£', SEK: 'kr' }[c] || '$');
-const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 const STATUS_FLOW = ['MATCHED', 'HANDED_OVER', 'ON_WAY', 'DELIVERED'];
 interface StatusLabel {
@@ -407,12 +406,12 @@ export default function ActivityDetailScreen() {
               </View>
               <Text style={styles.cardTitle}>{isMySender ? 'Amount Paid' : 'Earnings'}</Text>
               <Text style={styles.priceText}>
-                {currencySymbol}{isMySender ? shipment.price : Math.floor(shipment.price * 0.9)}
+                {currencySymbol}{shipment.price}
               </Text>
               <Text style={styles.priceSubtext}>
                 {isMySender
-                  ? 'Payment released to courier'
-                  : 'After 10% platform fee'}
+                  ? 'Paid directly to your courier'
+                  : 'Paid directly by the sender'}
               </Text>
               {shipment.deliveryConfirmedAt && (
                 <Text style={styles.deliveredDate}>
@@ -424,10 +423,10 @@ export default function ActivityDetailScreen() {
             <>
               <Text style={styles.cardTitle}>{isMySender ? 'Price' : 'Earnings'}</Text>
               <Text style={styles.priceText}>
-                {currencySymbol}{isMySender ? shipment.price : Math.floor(shipment.price * 0.9)}
+                {currencySymbol}{shipment.price}
               </Text>
               <Text style={styles.priceSubtext}>
-                {isMySender ? 'Total shipment cost' : 'After 10% platform fee'}
+                {isMySender ? 'Agreed price' : 'Paid directly by the sender'}
               </Text>
             </>
           )}

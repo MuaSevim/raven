@@ -33,6 +33,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../utils/api";
 import { uploadShipmentImage } from "../../services/storage";
 import { colors, typography, spacing, borderRadius } from "../../theme";
+import { getCurrencySymbol } from '../../utils/format';
 
 const MONTHS = [
   "Jan",
@@ -111,19 +112,6 @@ export default function ReviewShipmentScreen() {
       return false;
     }
     return true;
-  };
-
-  const getCurrencySymbol = () => {
-    switch (draft.currency) {
-      case "EUR":
-        return "€";
-      case "GBP":
-        return "£";
-      case "SEK":
-        return "kr";
-      default:
-        return "$";
-    }
   };
 
   const handlePublish = async () => {
@@ -379,12 +367,11 @@ export default function ReviewShipmentScreen() {
           onEdit={() => navigateToStep("SetPrice")}
         >
           <Text style={styles.priceValue}>
-            {getCurrencySymbol()}
+            {getCurrencySymbol(draft.currency)}
             {draft.price}
           </Text>
           <Text style={styles.priceNote}>
-            Traveler will receive {getCurrencySymbol()}
-            {Math.round(draft.price * 0.90)} after platform fee
+            Paid directly to the traveler. Raven takes no fee.
           </Text>
         </ReviewSection>
 

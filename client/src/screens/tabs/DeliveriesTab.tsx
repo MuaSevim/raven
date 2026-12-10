@@ -43,6 +43,7 @@ import { getAllCountries, getCitiesByCountry, Country } from "../../services/loc
 import { colors, typography, spacing, borderRadius } from "../../theme";
 import { normalizeText } from "../../utils/text";
 import SkeletonLoader from "../../components/home/SkeletonLoader";
+import { getCurrencySymbol, formatDate } from '../../utils/format';
 type RouteModalType = "originCountry" | "originCity" | "destCountry" | "destCity" | null;
 
 
@@ -85,22 +86,6 @@ function getTypeIcon(type: string) {
     default:
       return <Package size={14} color={colors.textSecondary} strokeWidth={1.5} />;
   }
-}
-
-// Currency symbol helper
-function getCurrencySymbol(currency: string) {
-  switch (currency) {
-    case 'EUR': return '€';
-    case 'GBP': return '£';
-    case 'SEK': return 'kr';
-    default: return '$';
-  }
-}
-
-// Format date
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 // Shipment card component

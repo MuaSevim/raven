@@ -34,6 +34,7 @@ import { api } from '../../utils/api';
 import { chatService, FirestoreMessage } from '../../services/chatService';
 import type { ConversationDetailResponse } from '../../types/api';
 import { colors, typography, spacing, borderRadius } from '../../theme';
+import { getCurrencySymbol } from '../../utils/format';
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -42,14 +43,6 @@ interface ChatParams {
   shipmentId: string;
   recipientId: string;
   recipientName?: string;
-}
-
-function getCurrencySymbol(currency: string) {
-  switch (currency) {
-    case 'EUR': return '€';
-    case 'GBP': return '£';
-    default: return '$';
-  }
 }
 
 // ─── Tracking Bar ───────────────────────────────────────────────────────

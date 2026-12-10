@@ -245,8 +245,8 @@ export default function EarningsScreen() {
                 <View style={styles.infoCard}>
                     <Calendar size={20} color={colors.textSecondary} />
                     <View style={styles.infoText}>
-                        <Text style={styles.infoTitle}>Platform Fee</Text>
-                        <Text style={styles.infoSubtext}>Raven takes 15% platform fee on all deliveries</Text>
+                        <Text style={styles.infoTitle}>No platform fee</Text>
+                        <Text style={styles.infoSubtext}>Senders pay you directly. Raven takes nothing during the pilot.</Text>
                     </View>
                 </View>
 

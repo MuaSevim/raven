@@ -15,14 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors, typography, spacing, borderRadius } from '../../theme';
-
-const CURRENCIES = [
-  { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'EUR', symbol: '€', name: 'Euro' },
-  { code: 'GBP', symbol: '£', name: 'British Pound' },
-  { code: 'SEK', symbol: 'kr', name: 'Swedish Krona' },
-  { code: 'TRY', symbol: '₺', name: 'Turkish Lira' },
-];
+import { CURRENCIES, getCurrencySymbol } from '../../utils/format';
 
 const MIN_PRICE = 15;
 const MAX_PRICE = 100;
@@ -111,16 +104,9 @@ export default function SetPriceScreen() {
     showExitAlert();
   };
 
-  const getCurrencySymbol = () => {
-    return CURRENCIES.find(c => c.code === currency)?.symbol || '$';
-  };
-
   // Calculate progress percentage for the visual bar
   const progressPercent = ((price - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * 100;
 
-  // Platform fee calculation (10%)
-  const platformFee = Math.round(price * 0.10);
-  const travelerReceives = price - platformFee;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -158,7 +144,7 @@ export default function SetPriceScreen() {
         {/* Price Display */}
         {/* Price Display */}
         <View style={styles.priceDisplay}>
-          <Text style={styles.priceSymbol}>{getCurrencySymbol()}</Text>
+          <Text style={styles.priceSymbol}>{getCurrencySymbol(currency)}</Text>
           <TextInput
             style={styles.priceInput}
             value={price.toString()}
@@ -206,34 +192,14 @@ export default function SetPriceScreen() {
         </View>
 
         <View style={styles.rangeLabels}>
-          <Text style={styles.rangeLabel}>{getCurrencySymbol()}{MIN_PRICE}</Text>
-          <Text style={styles.rangeLabel}>{getCurrencySymbol()}{MAX_PRICE}</Text>
-        </View>
-
-        {/* Fee Breakdown */}
-        <View style={styles.feeBreakdown}>
-          <View style={styles.feeRow}>
-            <Text style={styles.feeLabel}>Your offer</Text>
-            <Text style={styles.feeValue}>{getCurrencySymbol()}{price}</Text>
-          </View>
-          <View style={styles.feeRow}>
-            <View style={styles.feeLabelWithInfo}>
-              <Text style={styles.feeLabel}>Platform fee (10%)</Text>
-              <Info size={14} color={colors.textTertiary} />
-            </View>
-            <Text style={styles.feeValueMinus}>-{getCurrencySymbol()}{platformFee}</Text>
-          </View>
-          <View style={styles.feeDivider} />
-          <View style={styles.feeRow}>
-            <Text style={styles.feeTotal}>Traveler receives</Text>
-            <Text style={styles.feeTotalValue}>{getCurrencySymbol()}{travelerReceives}</Text>
-          </View>
+          <Text style={styles.rangeLabel}>{getCurrencySymbol(currency)}{MIN_PRICE}</Text>
+          <Text style={styles.rangeLabel}>{getCurrencySymbol(currency)}{MAX_PRICE}</Text>
         </View>
 
         <View style={styles.infoBox}>
           <Info size={16} color={colors.accent} />
           <Text style={styles.infoText}>
-            The traveler will receive {getCurrencySymbol()}{travelerReceives} for delivering your package.
+            The traveler receives the full {getCurrencySymbol(currency)}{price}, paid directly by you. Raven takes no fee.
             Higher offers get matched faster!
           </Text>
         </View>
