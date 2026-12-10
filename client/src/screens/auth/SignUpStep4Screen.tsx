@@ -53,7 +53,7 @@ const calculatePasswordStrength = (password: string): PasswordStrength => {
   score = Math.min(score, 4);
 
   const labels = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
-  const colorMap = [colors.error, '#FF6B00', colors.warning, '#7CB342', colors.success];
+  const colorMap = [colors.error, colors.warning, colors.warning, colors.success, colors.success];
 
   return {
     score,

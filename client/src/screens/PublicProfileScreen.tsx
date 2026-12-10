@@ -62,8 +62,8 @@ export default function PublicProfileScreen() {
                 <Star
                     key={i}
                     size={16}
-                    color={i <= rating ? '#F59E0B' : colors.border}
-                    fill={i <= rating ? '#F59E0B' : 'transparent'}
+                    color={i <= rating ? colors.warning : colors.border}
+                    fill={i <= rating ? colors.warning : 'transparent'}
                 />
             );
         }
@@ -159,7 +159,7 @@ export default function PublicProfileScreen() {
                     </View>
 
                     <View style={styles.statCard}>
-                        <Star size={24} color="#F59E0B" fill="#F59E0B" />
+                        <Star size={24} color={colors.warning} fill={colors.warning} />
                         <Text style={styles.statNumber}>
                             {(profile.stats?.averageRating || 0) > 0 ? profile.stats?.averageRating?.toFixed(1) : '—'}
                         </Text>

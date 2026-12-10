@@ -277,7 +277,7 @@ export default function ActivityDetailScreen() {
                       // Only show "current" (black) style if NOT complete - for DELIVERED, show green
                       isCurrent && !isComplete && styles.progressDotCurrent
                     ]}>
-                      <Icon size={14} color={isComplete ? '#fff' : colors.textTertiary} />
+                      <Icon size={14} color={isComplete ? colors.white : colors.textTertiary} />
                     </View>
                     <Text style={[styles.progressLabel, isComplete && styles.progressLabelComplete]}>{label}</Text>
                     {!isLast && <View style={[styles.progressLine, isComplete && styles.progressLineComplete]} />}
@@ -342,7 +342,7 @@ export default function ActivityDetailScreen() {
           <Text style={styles.cardTitle}>Payment</Text>
           <View style={styles.paymentRow}>
             <View style={[styles.paymentDot, shipment.status !== 'DELIVERED' && styles.paymentDotActive]}>
-              <Lock size={12} color={shipment.status !== 'DELIVERED' ? '#fff' : colors.textTertiary} />
+              <Lock size={12} color={shipment.status !== 'DELIVERED' ? colors.white : colors.textTertiary} />
             </View>
             <View style={styles.paymentInfo}>
               <Text style={styles.paymentLabel}>Price agreed</Text>
@@ -352,7 +352,7 @@ export default function ActivityDetailScreen() {
           <View style={[styles.paymentConnector, shipment.status === 'DELIVERED' && styles.paymentConnectorActive]} />
           <View style={styles.paymentRow}>
             <View style={[styles.paymentDot, shipment.status === 'DELIVERED' && styles.paymentDotActive]}>
-              <CheckCircle size={12} color={shipment.status === 'DELIVERED' ? '#fff' : colors.textTertiary} />
+              <CheckCircle size={12} color={shipment.status === 'DELIVERED' ? colors.white : colors.textTertiary} />
             </View>
             <View style={styles.paymentInfo}>
               <Text style={styles.paymentLabel}>{shipment.status === 'DELIVERED' ? 'Payment due ✓' : 'Payment after delivery'}</Text>
@@ -402,7 +402,7 @@ export default function ActivityDetailScreen() {
           {shipment.status === 'DELIVERED' ? (
             <>
               <View style={styles.successBanner}>
-                <CheckCircle size={24} color="#22C55E" />
+                <CheckCircle size={24} color={colors.success} />
                 <Text style={styles.successText}>Delivery Complete!</Text>
               </View>
               <Text style={styles.cardTitle}>{isMySender ? 'Amount Paid' : 'Earnings'}</Text>
@@ -445,7 +445,7 @@ export default function ActivityDetailScreen() {
               <View style={styles.confirmationRow}>
                 <View style={[styles.confirmationIndicator, shipment.senderConfirmedHandover && styles.confirmationIndicatorActive]}>
                   {shipment.senderConfirmedHandover ? (
-                    <CheckCircle size={16} color="#fff" />
+                    <CheckCircle size={16} color={colors.white} />
                   ) : (
                     <Clock size={16} color={colors.textTertiary} />
                   )}
@@ -457,7 +457,7 @@ export default function ActivityDetailScreen() {
               <View style={styles.confirmationRow}>
                 <View style={[styles.confirmationIndicator, shipment.courierConfirmedHandover && styles.confirmationIndicatorActive]}>
                   {shipment.courierConfirmedHandover ? (
-                    <CheckCircle size={16} color="#fff" />
+                    <CheckCircle size={16} color={colors.white} />
                   ) : (
                     <Clock size={16} color={colors.textTertiary} />
                   )}
@@ -477,10 +477,10 @@ export default function ActivityDetailScreen() {
                   disabled={confirmingHandover}
                 >
                   {confirmingHandover ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={colors.white} />
                   ) : (
                     <>
-                      <HandHeart size={20} color="#fff" />
+                      <HandHeart size={20} color={colors.white} />
                       <Text style={styles.confirmButtonText}>Confirm Handover</Text>
                     </>
                   )}
@@ -501,7 +501,7 @@ export default function ActivityDetailScreen() {
               <View style={styles.confirmationRow}>
                 <View style={[styles.confirmationIndicator, shipment.senderConfirmedDelivery && styles.confirmationIndicatorActive]}>
                   {shipment.senderConfirmedDelivery ? (
-                    <CheckCircle size={16} color="#fff" />
+                    <CheckCircle size={16} color={colors.white} />
                   ) : (
                     <Clock size={16} color={colors.textTertiary} />
                   )}
@@ -513,7 +513,7 @@ export default function ActivityDetailScreen() {
               <View style={styles.confirmationRow}>
                 <View style={[styles.confirmationIndicator, shipment.courierConfirmedDelivery && styles.confirmationIndicatorActive]}>
                   {shipment.courierConfirmedDelivery ? (
-                    <CheckCircle size={16} color="#fff" />
+                    <CheckCircle size={16} color={colors.white} />
                   ) : (
                     <Clock size={16} color={colors.textTertiary} />
                   )}
@@ -533,10 +533,10 @@ export default function ActivityDetailScreen() {
                   disabled={confirmingDelivery}
                 >
                   {confirmingDelivery ? (
-                    <ActivityIndicator color="#fff" />
+                    <ActivityIndicator color={colors.white} />
                   ) : (
                     <>
-                      <Package size={20} color="#fff" />
+                      <Package size={20} color={colors.white} />
                       <Text style={styles.confirmButtonText}>Confirm Delivery</Text>
                     </>
                   )}
@@ -556,11 +556,11 @@ export default function ActivityDetailScreen() {
         {shipment.status !== 'DELIVERED' && shipment.status !== 'CANCELLED' && (
           <View style={styles.actionButtons}>
             <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-              <Ban size={18} color="#EF4444" />
+              <Ban size={18} color={colors.error} />
               <Text style={styles.cancelButtonText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.reportButton} onPress={handleReport}>
-              <AlertTriangle size={18} color="#F59E0B" />
+              <AlertTriangle size={18} color={colors.warning} />
               <Text style={styles.reportButtonText}>Report</Text>
             </TouchableOpacity>
           </View>
@@ -588,7 +588,7 @@ export default function ActivityDetailScreen() {
               multiline
             />
             <TouchableOpacity style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]} onPress={handleMakeOffer} disabled={submitting}>
-              {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Send Offer</Text>}
+              {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryButtonText}>Send Offer</Text>}
             </TouchableOpacity>
           </View>
         </View>
@@ -618,23 +618,23 @@ const styles = StyleSheet.create({
   progressContainer: { flexDirection: 'row', justifyContent: 'space-between' },
   progressStep: { alignItems: 'center', flex: 1, position: 'relative' },
   progressDot: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.border, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
-  progressDotComplete: { backgroundColor: '#22C55E' },
+  progressDotComplete: { backgroundColor: colors.success },
   progressDotCurrent: { backgroundColor: colors.textPrimary },
   progressLabel: { fontFamily: typography.fontFamily.medium, fontSize: 10, color: colors.textTertiary, textAlign: 'center' },
   progressLabelComplete: { color: colors.textPrimary },
   progressLine: { position: 'absolute', top: 16, left: '60%', right: '-40%', height: 2, backgroundColor: colors.border, zIndex: -1 },
-  progressLineComplete: { backgroundColor: '#22C55E' },
+  progressLineComplete: { backgroundColor: colors.success },
   // Route
   routeContainer: { position: 'relative' },
   routePoint: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.lg },
   routeDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.border, marginTop: 4 },
-  routeDotActive: { backgroundColor: '#22C55E' },
+  routeDotActive: { backgroundColor: colors.success },
   routeInfo: { marginLeft: spacing.md, flex: 1 },
   routeLabel: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.xs, color: colors.textTertiary, textTransform: 'capitalize' },
   routeCity: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
   routeCountry: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary },
   routeLine: { position: 'absolute', left: 6, top: 20, width: 2, height: 40, backgroundColor: colors.border },
-  routeLineActive: { backgroundColor: '#22C55E' },
+  routeLineActive: { backgroundColor: colors.success },
   // Package
   packageImage: { width: '100%', height: 150, borderRadius: borderRadius.lg, marginBottom: spacing.md, backgroundColor: colors.border },
   packageInfo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
@@ -666,8 +666,8 @@ const styles = StyleSheet.create({
   // Price
   priceText: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['2xl'], color: colors.textPrimary },
   priceSubtext: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary, marginTop: 2 },
-  successBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: '#E8F5E9', borderRadius: borderRadius.lg },
-  successText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: '#22C55E' },
+  successBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.successLight, borderRadius: borderRadius.lg },
+  successText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: colors.success },
   deliveredDate: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textTertiary, marginTop: spacing.sm },
   // Buttons
   primaryButton: { backgroundColor: colors.textPrimary, borderRadius: borderRadius.lg, paddingVertical: spacing.md, alignItems: 'center', marginTop: spacing.md },
@@ -685,13 +685,13 @@ const styles = StyleSheet.create({
   confirmationStatus: { gap: spacing.sm, marginBottom: spacing.md },
   confirmationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   confirmationIndicator: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', alignItems: 'center' },
-  confirmationIndicatorActive: { backgroundColor: '#22C55E', borderColor: '#22C55E' },
+  confirmationIndicatorActive: { backgroundColor: colors.success, borderColor: colors.success },
   confirmationLabel: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textPrimary },
-  confirmButton: { backgroundColor: '#22C55E', borderRadius: borderRadius.lg, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  confirmButton: { backgroundColor: colors.success, borderRadius: borderRadius.lg, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   confirmDeliveryButton: { backgroundColor: colors.textPrimary },
-  confirmButtonText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: '#fff' },
+  confirmButtonText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: colors.white },
   // Modal
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   modalContent: { backgroundColor: colors.background, borderTopLeftRadius: borderRadius.xl, borderTopRightRadius: borderRadius.xl, padding: spacing.xl },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   modalTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.xl, color: colors.textPrimary },

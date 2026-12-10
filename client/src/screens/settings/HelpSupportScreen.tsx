@@ -88,7 +88,7 @@ export default function HelpSupportScreen() {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
 
     const handleContactSupport = () => {
-        Linking.openURL('mailto:mua.sevim@gmail.com?subject=Help%20Request');
+        Linking.openURL('mailto:info@rastos.com.tr?subject=Help%20Request');
     };
 
     return (
@@ -112,7 +112,7 @@ export default function HelpSupportScreen() {
                     <Mail size={24} color={colors.textPrimary} />
                     <View style={styles.contactContent}>
                         <Text style={styles.contactTitle}>Contact Support</Text>
-                        <Text style={styles.contactSubtitle}>mua.sevim@gmail.com</Text>
+                        <Text style={styles.contactSubtitle}>info@rastos.com.tr</Text>
                     </View>
                 </TouchableOpacity>
 

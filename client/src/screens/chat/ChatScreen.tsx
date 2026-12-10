@@ -147,7 +147,7 @@ function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer, onCon
               onPress={() => onAcceptOffer(pendingOffer.id)}
               disabled={loading}
             >
-              {loading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.actionBtnPrimaryText}>Accept</Text>}
+              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Accept</Text>}
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionBtnOutline}
@@ -200,7 +200,7 @@ function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer, onCon
               onPress={onConfirmHandover}
               disabled={loading}
             >
-              {loading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.actionBtnPrimaryText}>Confirm Handover</Text>}
+              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Confirm Handover</Text>}
             </TouchableOpacity>
           )}
         </View>
@@ -236,7 +236,7 @@ function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer, onCon
               onPress={onConfirmDelivery}
               disabled={loading}
             >
-              {loading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.actionBtnPrimaryText}>Confirm Delivery</Text>}
+              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Confirm Delivery</Text>}
             </TouchableOpacity>
           )}
         </View>
@@ -624,7 +624,7 @@ export default function ChatScreen() {
             {isMe && (
               <View style={styles.statusTicks}>
                 {item.status === 'SENT' && <Check size={14} color={colors.textTertiary} />}
-                {item.status === 'READ' && <CheckCheck size={14} color="#3B82F6" />}
+                {item.status === 'READ' && <CheckCheck size={14} color={colors.accent} />}
               </View>
             )}
           </View>
@@ -1105,16 +1105,16 @@ const styles = StyleSheet.create({
 
   // ── Messages ──
   offlineBanner: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: colors.warningLight,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: '#FDE68A',
+    borderBottomColor: colors.warning,
   },
   offlineBannerText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.xs,
-    color: '#92400E',
+    color: colors.warningDark,
     textAlign: 'center',
   },
   keyboardView: {
@@ -1183,7 +1183,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
   },
   myMessageTime: {
-    color: 'rgba(255,255,255,0.7)',
+    color: colors.onDarkMuted,
   },
   statusTicks: {
     marginLeft: 4,
@@ -1254,7 +1254,7 @@ const styles = StyleSheet.create({
   // ── Modal ──
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,

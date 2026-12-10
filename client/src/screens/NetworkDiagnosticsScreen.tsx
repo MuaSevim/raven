@@ -119,9 +119,9 @@ export default function NetworkDiagnosticsScreen() {
                             <View key={index} style={styles.resultCard}>
                                 <View style={styles.resultHeader}>
                                     {result.status === 'success' ? (
-                                        <CheckCircle size={20} color="#22C55E" />
+                                        <CheckCircle size={20} color={colors.success} />
                                     ) : (
-                                        <XCircle size={20} color="#EF4444" />
+                                        <XCircle size={20} color={colors.error} />
                                     )}
                                     <Text style={styles.resultName}>{result.name}</Text>
                                 </View>

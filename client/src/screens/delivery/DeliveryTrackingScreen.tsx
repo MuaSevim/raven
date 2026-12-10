@@ -255,7 +255,7 @@ export default function DeliveryTrackingScreen() {
               delivery.shipment.status === 'DELIVERED' && styles.statusBadgeCompleted,
             ]}>
               {delivery.shipment.status === 'DELIVERED' ? (
-                <CheckCircle size={16} color="#22C55E" />
+                <CheckCircle size={16} color={colors.success} />
               ) : (
                 <Truck size={16} color={colors.textPrimary} />
               )}
@@ -287,7 +287,7 @@ export default function DeliveryTrackingScreen() {
                     isCompleted && styles.progressDotCompleted,
                     isCurrent && styles.progressDotCurrent,
                   ]}>
-                    <StepIcon size={14} color={isCompleted ? '#fff' : colors.textTertiary} />
+                    <StepIcon size={14} color={isCompleted ? colors.white : colors.textTertiary} />
                   </View>
                   <Text style={[
                     styles.progressLabel,
@@ -402,7 +402,7 @@ export default function DeliveryTrackingScreen() {
                   onPress={handleCancelDelivery}
                   disabled={actionLoading}
                 >
-                  <Ban size={18} color="#EF4444" />
+                  <Ban size={18} color={colors.error} />
                   <Text style={styles.cancelButtonText}>Cancel & Refund</Text>
                 </TouchableOpacity>
               </>
@@ -413,7 +413,7 @@ export default function DeliveryTrackingScreen() {
         {/* Payment Released Notice */}
         {delivery.status === 'RELEASED' && (
           <View style={styles.completedNotice}>
-            <DollarSign size={20} color="#22C55E" />
+            <DollarSign size={20} color={colors.success} />
             <Text style={styles.completedText}>
               Payment of {getCurrencySymbol(delivery.currency)}{delivery.amount} has been released
             </Text>
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   statusBadgeCompleted: {
-    backgroundColor: '#22C55E20',
+    backgroundColor: colors.successLight,
   },
   statusText: {
     fontFamily: typography.fontFamily.semiBold,
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   statusTextCompleted: {
-    color: '#22C55E',
+    color: colors.success,
   },
   amount: {
     fontFamily: typography.fontFamily.bold,
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   progressDotCompleted: {
-    backgroundColor: '#22C55E',
+    backgroundColor: colors.success,
   },
   progressDotCurrent: {
     backgroundColor: colors.textPrimary,
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   progressLineCompleted: {
-    backgroundColor: '#22C55E',
+    backgroundColor: colors.success,
   },
   section: {
     marginBottom: spacing.lg,
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.textPrimary,
   },
   routeDotDest: {
-    backgroundColor: '#22C55E',
+    backgroundColor: colors.success,
   },
   routeLine: {
     width: 2,
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: '#22C55E',
+    backgroundColor: colors.success,
     paddingVertical: spacing.md,
     borderRadius: borderRadius.lg,
   },
@@ -661,21 +661,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: '#EF444420',
+    backgroundColor: colors.errorLight,
     paddingVertical: spacing.md,
     borderRadius: borderRadius.lg,
   },
   cancelButtonText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.base,
-    color: '#EF4444',
+    color: colors.error,
   },
   completedNotice: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: '#22C55E20',
+    backgroundColor: colors.successLight,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: borderRadius.lg,
@@ -684,6 +684,6 @@ const styles = StyleSheet.create({
   completedText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.sm,
-    color: '#22C55E',
+    color: colors.success,
   },
 });

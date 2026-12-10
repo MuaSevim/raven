@@ -109,7 +109,7 @@ export default function AccountStatusScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.statusBadge, verified ? styles.badgeVerified : styles.badgePending]}>
-            <CheckCircle size={16} color={verified ? '#22C55E' : colors.textSecondary} />
+            <CheckCircle size={16} color={verified ? colors.success : colors.textSecondary} />
             <Text style={styles.badgeText}>{verified ? 'Verified' : 'Unverified'}</Text>
           </View>
           {loading && <Text style={styles.loadingText}>Refreshing status...</Text>}
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   statusOk: {
-    backgroundColor: '#E7F8EF',
+    backgroundColor: colors.successLight,
   },
   statusPending: {
     backgroundColor: colors.background,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
   },
   badgeVerified: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: colors.successLight,
   },
   badgePending: {
     backgroundColor: colors.backgroundSecondary,

@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   currencyModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     padding: spacing.lg,
   },

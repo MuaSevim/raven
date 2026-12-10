@@ -24,6 +24,7 @@ export const colors = {
   successLight: '#E6F4ED',
   warning: '#FFC043',
   warningLight: '#FEF3E4',
+  warningDark: '#8A5A00', // readable text on warningLight
   error: '#E11900',
   errorLight: '#FFEFED',
   
@@ -39,6 +40,8 @@ export const colors = {
   white: '#FFFFFF',
   black: '#000000',
   transparent: 'transparent',
+  overlay: 'rgba(0, 0, 0, 0.5)', // modal / sheet scrim
+  onDarkMuted: 'rgba(255, 255, 255, 0.7)',
 };
 
 export const typography = {

@@ -53,16 +53,16 @@ export default function HomeScreen() {
         <Text style={styles.sectionTitle}>Quick Actions</Text>
         <View style={styles.actionsGrid}>
           <TouchableOpacity style={styles.actionCard}>
-            <View style={[styles.actionIcon, { backgroundColor: '#E8F5E9' }]}>
-              <Package size={24} color="#4CAF50" />
+            <View style={[styles.actionIcon, { backgroundColor: colors.successLight }]}>
+              <Package size={24} color={colors.success} />
             </View>
             <Text style={styles.actionTitle}>Send Package</Text>
             <Text style={styles.actionSubtitle}>Ship items easily</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.actionCard}>
-            <View style={[styles.actionIcon, { backgroundColor: '#E3F2FD' }]}>
-              <MapPin size={24} color="#2196F3" />
+            <View style={[styles.actionIcon, { backgroundColor: colors.accentLight }]}>
+              <MapPin size={24} color={colors.accent} />
             </View>
             <Text style={styles.actionTitle}>Be a Traveler</Text>
             <Text style={styles.actionSubtitle}>Earn while traveling</Text>

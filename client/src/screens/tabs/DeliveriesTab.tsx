@@ -1,3 +1,4 @@
+import { statusTone } from '../../theme/status';
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -156,24 +157,13 @@ function ShipmentCard({ shipment, onPress }: ShipmentCardProps) {
       </View>
 
       {/* Status badge */}
-      <View style={[styles.statusBadge, { backgroundColor: getStatusColor(shipment.status) + '20' }]}>
-        <Text style={[styles.statusText, { color: getStatusColor(shipment.status) }]}>
+      <View style={[styles.statusBadge, { backgroundColor: statusTone(shipment.status).bg }]}>
+        <Text style={[styles.statusText, { color: statusTone(shipment.status).fg }]}>
           {shipment.status}
         </Text>
       </View>
     </TouchableOpacity>
   );
-}
-
-function getStatusColor(status: string) {
-  switch (status) {
-    case 'OPEN': return '#22C55E';
-    case 'MATCHED': return '#3B82F6';
-    case 'ON_WAY': return '#F59E0B';
-    case 'DELIVERED': return '#8B5CF6';
-    case 'CANCELLED': return '#EF4444';
-    default: return colors.textSecondary;
-  }
 }
 
 function ShipmentCardSkeleton() {
@@ -833,7 +823,7 @@ const styles = StyleSheet.create({
   },
   routeModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     padding: spacing.lg,
   },

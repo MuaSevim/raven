@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   googleIconText: {
     fontFamily: typography.fontFamily.bold,
     fontSize: 18,
-    color: '#4285F4',
+    color: colors.accent,
   },
   googleButtonText: {
     fontFamily: typography.fontFamily.semiBold,

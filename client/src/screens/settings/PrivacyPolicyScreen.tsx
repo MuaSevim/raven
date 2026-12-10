@@ -82,7 +82,7 @@ export default function PrivacyPolicyScreen() {
                     <Text style={styles.heading}>6. Contact Us</Text>
                     <Text style={styles.body}>
                         For privacy-related inquiries, contact us at:{'\n\n'}
-                        mua.sevim@gmail.com
+                        info@rastos.com.tr
                     </Text>
                 </View>
             </ScrollView>

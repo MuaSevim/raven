@@ -153,7 +153,7 @@ export default function EarningsScreen() {
                     <View style={styles.totalHeader}>
                         <Text style={styles.totalLabel}>Total Earnings</Text>
                         {/* <View style={styles.trendBadge}>
-                            <TrendingUp size={14} color="#22C55E" />
+                            <TrendingUp size={14} color={colors.success} />
                             <Text style={styles.trendText}>+12%</Text>
                         </View> */}
                     </View>
@@ -173,7 +173,7 @@ export default function EarningsScreen() {
 
                     <View style={styles.statCard}>
                         <View style={styles.statIconContainer}>
-                            <Star size={20} color="#FFA000" />
+                            <Star size={20} color={colors.warning} />
                         </View>
                         <Text style={styles.statValue}>{earnings.averageRating.toFixed(1)}</Text>
                         <Text style={styles.statLabel}>Avg Rating</Text>
@@ -181,7 +181,7 @@ export default function EarningsScreen() {
 
                     <View style={styles.statCard}>
                         <View style={styles.statIconContainer}>
-                            <DollarSign size={20} color="#22C55E" />
+                            <DollarSign size={20} color={colors.success} />
                         </View>
                         <Text style={styles.statValue}>${(earnings.totalEarnings / earnings.totalDeliveries).toFixed(0)}</Text>
                         <Text style={styles.statLabel}>Per Delivery</Text>
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: 'rgba(34, 197, 94, 0.2)',
+        backgroundColor: colors.successLight,
         paddingHorizontal: spacing.sm,
         paddingVertical: 4,
         borderRadius: borderRadius.full,
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     trendText: {
         fontFamily: typography.fontFamily.semiBold,
         fontSize: typography.fontSize.xs,
-        color: '#22C55E',
+        color: colors.success,
     },
     totalAmount: {
         fontFamily: typography.fontFamily.bold,
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
         marginBottom: 4,
     },
     deliveryStatus: {
-        backgroundColor: '#E8F5E9',
+        backgroundColor: colors.successLight,
         paddingHorizontal: spacing.sm,
         paddingVertical: 2,
         borderRadius: borderRadius.sm,
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
     deliveryStatusText: {
         fontFamily: typography.fontFamily.medium,
         fontSize: typography.fontSize.xs,
-        color: '#4CAF50',
+        color: colors.success,
     },
     infoCard: {
         flexDirection: 'row',

@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     errorHint: {
         fontFamily: typography.fontFamily.regular,
         fontSize: typography.fontSize.xs,
-        color: '#EF4444',
+        color: colors.error,
         marginTop: spacing.xs,
     },
     forgotPasswordButton: {

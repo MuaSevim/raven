@@ -517,7 +517,7 @@ export default function ShipmentDetailScreen() {
           style={styles.modalOverlay}
         >
           <Animated.View
-            style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)', opacity: overlayOpacity }]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, opacity: overlayOpacity }]}
           >
             <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={closeOfferModal} />
           </Animated.View>
@@ -556,7 +556,7 @@ export default function ShipmentDetailScreen() {
               disabled={submitting}
             >
               {submitting ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.white} />
               ) : (
                 <Text style={styles.primaryButtonText}>Send Offer</Text>
               )}
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
 
   // Earnings
   earningsCard: {
-    backgroundColor: colors.backgroundSecondary, // or '#F9FAFB'
+    backgroundColor: colors.backgroundSecondary,
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
@@ -623,13 +623,13 @@ const styles = StyleSheet.create({
   earningsTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.sm, color: colors.textPrimary, marginBottom: spacing.sm },
   earningsMainRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
   earningsAmount: { fontFamily: typography.fontFamily.bold, fontSize: 36, color: colors.textPrimary },
-  afterFeesBadge: { backgroundColor: '#DCFCE7', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 6 },
-  afterFeesText: { fontFamily: typography.fontFamily.medium, fontSize: 12, color: '#166534' },
+  afterFeesBadge: { backgroundColor: colors.successLight, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: 6 },
+  afterFeesText: { fontFamily: typography.fontFamily.medium, fontSize: 12, color: colors.success },
   earningsDivider: { height: 1, backgroundColor: colors.border, marginBottom: spacing.md },
   breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs },
   breakdownLabel: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary },
   breakdownValue: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.sm, color: colors.textPrimary },
-  breakdownValueNegative: { color: '#EF4444' },
+  breakdownValueNegative: { color: colors.error },
 
   // Sender
   senderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -642,12 +642,12 @@ const styles = StyleSheet.create({
   // Offer Section
   offerSection: { marginTop: spacing.lg, paddingTop: spacing.lg, borderTopWidth: 1, borderTopColor: colors.border },
   offerMadeBadge: {
-    backgroundColor: '#8B5CF620',
+    backgroundColor: colors.accentLight,
     borderRadius: borderRadius.lg,
     paddingVertical: spacing.md,
     alignItems: 'center'
   },
-  offerMadeText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.sm, color: '#8B5CF6' },
+  offerMadeText: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.sm, color: colors.accent },
   goToChatLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.md },
   goToChatText: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textSecondary },
 

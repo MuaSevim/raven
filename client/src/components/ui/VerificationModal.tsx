@@ -144,7 +144,7 @@ export default function VerificationModal({
                     {step === 'success' && (
                         <View style={styles.content}>
                             <View style={styles.successIcon}>
-                                <CheckCircle size={64} color="#22C55E" />
+                                <CheckCircle size={64} color={colors.success} />
                             </View>
                             <Text style={styles.successTitle}>You're Verified!</Text>
                             <Text style={styles.successText}>
@@ -165,7 +165,7 @@ export default function VerificationModal({
 const styles = StyleSheet.create({
     overlay: {
         flex: 1,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        backgroundColor: colors.overlay,
         justifyContent: 'flex-end',
     },
     container: {

@@ -1,3 +1,4 @@
+import { statusTone } from '../theme/status';
 import React, { useState, useCallback } from 'react';
 import {
     View,
@@ -105,18 +106,7 @@ export default function ActivitiesScreen() {
         }, [user])
     );
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'OPEN': return '#22C55E';
-            case 'PENDING': return '#8B5CF6';
-            case 'MATCHED': return '#3B82F6';
-            case 'ON_WAY': return '#8B5CF6';
-            case 'DELIVERED': return '#10B981';
-            case 'ACCEPTED': return '#22C55E';
-            case 'OFFER_MADE': return '#8B5CF6';
-            default: return colors.textSecondary;
-        }
-    };
+    const getStatusColor = (status: string) => statusTone(status).fg;
 
     const getStatusLabel = (item: ActivityItem) => {
         if (item.type === 'shipment' && item.status === 'OPEN') {
@@ -173,7 +163,7 @@ export default function ActivitiesScreen() {
                             item.type === 'offer' ? 'Your Offer' : 'Delivery'}
                     </Text>
                 </View>
-                <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
+                <View style={[styles.statusBadge, { backgroundColor: statusTone(item.status).bg }]}>
                     <Clock size={10} color={getStatusColor(item.status)} />
                     <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
                         {getStatusLabel(item)}

@@ -447,7 +447,7 @@ export default function ProfileScreen() {
             </View>
             {profile?.verificationStatus === 'verified' && (
               <View style={styles.verifiedBadge}>
-                <BadgeCheck size={20} color="#22C55E" fill="#fff" />
+                <BadgeCheck size={20} color={colors.success} fill={colors.white} />
               </View>
             )}
           </TouchableOpacity>
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     right: 0,
-    backgroundColor: "#fff",
+    backgroundColor: colors.white,
     borderRadius: 12,
   },
   removeAvatarBtn: {
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   removeAvatarText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.sm,
-    color: "#EF4444",
+    color: colors.error,
   },
   form: {
     marginTop: spacing.sm,
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
   signOutText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.base,
-    color: "#EF4444",
+    color: colors.error,
   },
   bottomPadding: {
     height: spacing.xl * 4,
@@ -815,7 +815,7 @@ const styles = StyleSheet.create({
   // Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: colors.overlay,
     justifyContent: "flex-end",
   },
   modalContent: {
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
   // Avatar Modal
   avatarModalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: colors.overlay,
     justifyContent: "flex-end",
   },
   avatarModalContent: {

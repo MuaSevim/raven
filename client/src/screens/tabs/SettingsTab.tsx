@@ -134,7 +134,7 @@ export default function SettingsTab() {
           onPress={handleSignOut}
           activeOpacity={0.7}
         >
-          <LogOut size={20} color="#EF4444" />
+          <LogOut size={20} color={colors.error} />
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
 
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   signOutText: {
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.fontSize.base,
-    color: '#EF4444',
+    color: colors.error,
   },
 
   // Version

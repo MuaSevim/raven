@@ -447,14 +447,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#000000',
+    backgroundColor: colors.black,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarInitials: {
     fontFamily: typography.fontFamily.semiBold,
     fontSize: typography.fontSize.sm,
-    color: '#FFFFFF',
+    color: colors.white,
   },
   inboxButton: {
     position: 'relative',
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontFamily: typography.fontFamily.bold,
     fontSize: 10,
-    color: '#fff',
+    color: colors.white,
   },
   // Sections
   section: {

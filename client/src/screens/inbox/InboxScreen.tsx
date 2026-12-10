@@ -62,15 +62,15 @@ function ConversationItem({
   // Get status indicator
   const getStatusInfo = () => {
     if (conversation.shipment?.status === 'MATCHED') {
-      return { label: 'Matched', color: '#22C55E' };
+      return { label: 'Matched', color: colors.success };
     }
     if (conversation.status === 'PENDING') {
       return isOwner
-        ? { label: 'New Offer', color: '#F59E0B' }
-        : { label: 'Pending', color: '#F59E0B' };
+        ? { label: 'New Offer', color: colors.warning }
+        : { label: 'Pending', color: colors.warning };
     }
     if (conversation.status === 'ACTIVE') {
-      return { label: 'Active', color: '#3B82F6' };
+      return { label: 'Active', color: colors.accent };
     }
     return null;
   };
@@ -132,7 +132,7 @@ function ConversationItem({
               <>
                 <Text style={{ fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary }}>You: </Text>
                 {conversation.lastMessage?.status === 'READ' || conversation.lastMessage?.status === 'SEEN' ? (
-                  <CheckCheck size={14} color="#3B82F6" style={{ marginRight: 4 }} />
+                  <CheckCheck size={14} color={colors.accent} style={{ marginRight: 4 }} />
                 ) : (
                   <Check size={14} color={colors.textTertiary} style={{ marginRight: 4 }} />
                 )}

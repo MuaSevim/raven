@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.textTertiary,
     },
     dotHighlighted: {
-        backgroundColor: '#22C55E',
+        backgroundColor: colors.success,
     },
     dotComplete: {
         backgroundColor: colors.textPrimary,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
         zIndex: 0,
     },
     lineHighlighted: {
-        backgroundColor: '#22C55E',
+        backgroundColor: colors.success,
     },
     lineComplete: {
         backgroundColor: colors.textPrimary,
