@@ -28,6 +28,20 @@ const TONES: Record<string, StatusTone> = {
   ACCEPTED: DONE,
   CANCELLED: FAILED,
   REJECTED: FAILED,
+  // Account verification
+  verified: DONE,
+  pending: WAITING,
+  rejected: FAILED,
+  suspended: FAILED,
+  unverified: NEUTRAL,
+};
+
+export const VERIFICATION_LABEL: Record<string, string> = {
+  verified: 'Verified',
+  pending: 'In review',
+  rejected: 'Rejected',
+  suspended: 'Suspended',
+  unverified: 'Not verified',
 };
 
 export function statusTone(status: string): StatusTone {

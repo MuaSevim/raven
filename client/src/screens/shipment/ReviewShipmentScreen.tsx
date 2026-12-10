@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert, Animated } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image, Alert, Animated } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapPin, Plane, Package, Calendar, DollarSign, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
+import { MapPin, Plane, Package, Calendar, Banknote, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { StepHeader } from "../../components/shipment/StepComponents";
 import { useShipmentStore } from "../../store/useShipmentStore";
@@ -12,7 +12,7 @@ import { uploadShipmentImage } from "../../services/storage";
 import { colors } from "../../theme";
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './ReviewShipmentScreen.styles';
-
+import Loader from '../../components/ui/Loader';
 const MONTHS = [
   "Jan",
   "Feb",
@@ -204,7 +204,7 @@ export default function ReviewShipmentScreen() {
       <SafeAreaView style={styles.loadingContainer}>
         <View style={styles.loadingContent}>
           <View style={styles.loadingAnimation}>
-            <ActivityIndicator size="large" color={colors.textPrimary} />
+            <Loader size="large" color={colors.textPrimary} />
             <View style={styles.loadingCircle}>
               <Plane size={32} color={colors.textPrimary} strokeWidth={1.5} />
             </View>
@@ -328,7 +328,7 @@ export default function ReviewShipmentScreen() {
         {/* Price */}
         <ReviewSection
           icon={
-            <DollarSign size={20} color={colors.textPrimary} strokeWidth={2} />
+            <Banknote size={20} color={colors.textPrimary} strokeWidth={2} />
           }
           title="Your Offer"
           onEdit={() => navigateToStep("SetPrice")}

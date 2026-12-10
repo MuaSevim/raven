@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Modal, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, X, BadgeCheck, Package, MessageCircle, Plane, Clock, HandHeart, CheckCircle, Lock, AlertTriangle, Ban, Calendar } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
 import type { Shipment } from '../types/api';
-import { colors } from '../theme';
+import { colors, spacing } from '../theme';
 import { getCurrencySymbol, formatDate } from '../utils/format';
 import { styles } from './ActivityDetailScreen.styles';
-
 import { useVerificationGate } from '../hooks/useVerificationGate';
+import Loader from '../components/ui/Loader';
+import { Button } from '../components/ui';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -163,7 +164,7 @@ export default function ActivityDetailScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.textPrimary} />
+        <Loader size="large" color={colors.textPrimary} />
       </View>
     );
   }
@@ -417,20 +418,7 @@ export default function ActivityDetailScreen() {
             {/* Show button only if current user hasn't confirmed yet */}
             {((isMySender && !shipment.senderConfirmedHandover) ||
               (!isMySender && !shipment.courierConfirmedHandover)) && (
-                <TouchableOpacity
-                  style={styles.confirmButton}
-                  onPress={handleConfirmHandover}
-                  disabled={confirmingHandover}
-                >
-                  {confirmingHandover ? (
-                    <ActivityIndicator color={colors.white} />
-                  ) : (
-                    <>
-                      <HandHeart size={20} color={colors.white} />
-                      <Text style={styles.confirmButtonText}>Confirm Handover</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                <Button title="Confirm Handover" variant="success" icon={<HandHeart size={20} color={colors.white} />} loading={confirmingHandover} onPress={handleConfirmHandover} />
               )}
           </View>
         )}
@@ -473,42 +461,21 @@ export default function ActivityDetailScreen() {
             {/* Show button only if current user hasn't confirmed yet */}
             {((isMySender && !shipment.senderConfirmedDelivery) ||
               (!isMySender && !shipment.courierConfirmedDelivery)) && (
-                <TouchableOpacity
-                  style={[styles.confirmButton, styles.confirmDeliveryButton]}
-                  onPress={handleConfirmDelivery}
-                  disabled={confirmingDelivery}
-                >
-                  {confirmingDelivery ? (
-                    <ActivityIndicator color={colors.white} />
-                  ) : (
-                    <>
-                      <Package size={20} color={colors.white} />
-                      <Text style={styles.confirmButtonText}>Confirm Delivery</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                <Button title="Confirm Delivery" variant="primary" icon={<Package size={20} color={colors.white} />} loading={confirmingDelivery} onPress={handleConfirmDelivery} />
               )}
           </View>
         )}
 
         {/* Action Buttons */}
         {shipment.status === 'OPEN' && !isMySender && (
-          <TouchableOpacity style={styles.primaryButton} onPress={() => setShowOfferModal(true)}>
-            <Text style={styles.primaryButtonText}>Make Offer</Text>
-          </TouchableOpacity>
+          <Button title="Make Offer" onPress={() => setShowOfferModal(true)} style={{ marginTop: spacing.md }} />
         )}
 
         {/* Cancel & Report */}
         {shipment.status !== 'DELIVERED' && shipment.status !== 'CANCELLED' && (
           <View style={styles.actionButtons}>
-            <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-              <Ban size={18} color={colors.error} />
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.reportButton} onPress={handleReport}>
-              <AlertTriangle size={18} color={colors.warning} />
-              <Text style={styles.reportButtonText}>Report</Text>
-            </TouchableOpacity>
+            <Button title="Cancel" variant="danger" size="md" fullWidth={false} style={{ flex: 1 }} icon={<Ban size={18} color={colors.error} />} onPress={handleCancel} />
+            <Button title="Report" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} icon={<AlertTriangle size={18} color={colors.textSecondary} />} onPress={handleReport} />
           </View>
         )}
 
@@ -533,9 +500,7 @@ export default function ActivityDetailScreen() {
               placeholderTextColor={colors.textTertiary}
               multiline
             />
-            <TouchableOpacity style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]} onPress={handleMakeOffer} disabled={submitting}>
-              {submitting ? <ActivityIndicator color={colors.white} /> : <Text style={styles.primaryButtonText}>Send Offer</Text>}
-            </TouchableOpacity>
+            <Button title="Send Offer" onPress={handleMakeOffer} loading={submitting} />
           </View>
         </View>
       </Modal>

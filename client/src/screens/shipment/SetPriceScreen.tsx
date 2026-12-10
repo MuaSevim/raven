@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, Modal } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Minus, Plus, DollarSign, Info, X } from 'lucide-react-native';
+import { Minus, Plus, Banknote, Info } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
 import { useShipmentStore } from '../../store/useShipmentStore';
@@ -11,6 +11,7 @@ import { CURRENCIES, getCurrencySymbol } from '../../utils/format';
 import { priceRule, convertPrice, suggestPrice, toKg } from '../../utils/pricing';
 import { styles } from './SetPriceScreen.styles';
 
+import { ChipGroup } from '../../components/ui';
 export default function SetPriceScreen() {
   const navigation = useNavigation<any>();
   const { draft, setDraft, totalSteps } = useShipmentStore();
@@ -19,7 +20,6 @@ export default function SetPriceScreen() {
   const { min: MIN_PRICE, max: MAX_PRICE, step: STEP } = priceRule(currency);
   const suggested = suggestPrice(toKg(draft.weight, draft.weightUnit), currency);
   const [price, setPrice] = useState(draft.price || suggested);
-  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [sliderWidth, setSliderWidth] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const sliderLeftRef = React.useRef(0);
@@ -111,7 +111,7 @@ export default function SetPriceScreen() {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false} scrollEnabled={!isDragging}>
         <View style={styles.sectionHeader}>
-          <DollarSign size={20} color={colors.textPrimary} strokeWidth={2} />
+          <Banknote size={20} color={colors.textPrimary} strokeWidth={2} />
           <Text style={styles.sectionTitle}>How much will you pay?</Text>
         </View>
 
@@ -127,20 +127,16 @@ export default function SetPriceScreen() {
           </TouchableOpacity>
         )}
 
-        {/* Currency Selector */}
-        <View style={{ zIndex: 10 }}>
-          <TouchableOpacity
-            style={styles.currencySelector}
-            onPress={() => setShowCurrencyPicker(true)}
-          >
-            <Text style={styles.currencyLabel}>Currency</Text>
-            <View style={styles.currencyValue}>
-              <Text style={styles.currencyText}>{currency}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
+        {/* Currency */}
+        <ChipGroup
+          options={CURRENCIES.map((c) => ({ value: c.code, label: `${c.symbol} ${c.code}` }))}
+          value={currency}
+          onChange={(code) => {
+            setPrice((p) => convertPrice(p, currency, code));
+            setCurrency(code);
+          }}
+        />
 
-        {/* Price Display */}
         {/* Price Display */}
         <View style={styles.priceDisplay}>
           <Text style={styles.priceSymbol}>{getCurrencySymbol(currency)}</Text>
@@ -209,47 +205,6 @@ export default function SetPriceScreen() {
         onPress={handleNext}
         disabled={!canProceed}
       />
-
-      <Modal
-        visible={showCurrencyPicker}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowCurrencyPicker(false)}
-      >
-        <View style={styles.currencyModalOverlay}>
-          <View style={styles.currencyModalContent}>
-            <View style={styles.currencyModalHeader}>
-              <Text style={styles.currencyModalTitle}>Select currency</Text>
-              <TouchableOpacity
-                style={styles.currencyModalClose}
-                onPress={() => setShowCurrencyPicker(false)}
-              >
-                <X size={20} color={colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {CURRENCIES.map((c) => (
-                <TouchableOpacity
-                  key={c.code}
-                  style={[
-                    styles.currencyOption,
-                    currency === c.code && styles.currencyOptionSelected,
-                  ]}
-                  onPress={() => {
-                    setPrice((p) => convertPrice(p, currency, c.code));
-                    setCurrency(c.code);
-                    setShowCurrencyPicker(false);
-                  }}
-                >
-                  <Text style={styles.currencyOptionSymbol}>{c.symbol}</Text>
-                  <Text style={styles.currencyOptionText}>{c.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

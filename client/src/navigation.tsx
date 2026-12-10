@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useRef } from "react";
-import { ActivityIndicator, View, StyleSheet } from "react-native";
+import { View, StyleSheet } from 'react-native';
 import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
@@ -14,7 +14,6 @@ import {
 } from "@expo-google-fonts/inter";
 import { useAuthStore } from "./store/useAuthStore";
 import {colors} from "./theme";
-
 // Screens
 import WelcomeScreen from "./screens/WelcomeScreen";
 import ProfileScreen from "./screens/ProfileScreen";
@@ -47,17 +46,13 @@ import {
 
 // Chat Screen
 import { ChatScreen } from "./screens/chat";
-
 // Inbox Screen
 import { InboxScreen } from "./screens/inbox";
-
 // Payment Screens
 
 // Delivery Screens
-import { DeliveryTrackingScreen } from "./screens/delivery";
 // Tab Navigator
 import MainTabNavigator from "./navigation/MainTabNavigator";
-
 // Settings Screens
 import {
   AboutScreen,
@@ -65,7 +60,7 @@ import {
   HelpSupportScreen,
 } from "./screens/settings";
 import { auth } from "./services/firebaseConfig";
-
+import Loader from './components/ui/Loader';
 export type RootStackParamList = {
   SignIn: undefined;
   SignUpStep1: undefined;
@@ -90,7 +85,6 @@ export type RootStackParamList = {
     recipientName?: string;
   };
   Inbox: undefined;
-  DeliveryTracking: { transactionId: string };
   Profile: undefined;
   UpdatePassword: undefined;
   Earnings: undefined;
@@ -181,7 +175,7 @@ export default function Navigation() {
   if (!fontsLoaded || loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <Loader size="large" color={colors.primary} />
       </View>
     );
   }
@@ -211,7 +205,6 @@ export default function Navigation() {
             <Stack.Screen name="ShipmentDetail" component={ShipmentDetailScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Inbox" component={InboxScreen} />
-            <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="UpdatePassword" component={UpdatePasswordScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />

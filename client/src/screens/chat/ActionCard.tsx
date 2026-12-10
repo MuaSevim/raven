@@ -1,10 +1,10 @@
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text } from 'react-native';
 import { CheckCircle, Package, Truck, Clock } from 'lucide-react-native';
 import type { ConversationDetailResponse } from '../../types/api';
 import { colors } from '../../theme';
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './ChatScreen.styles';
-
+import Button from '../../components/ui/Button';
 // ─── Action Card ────────────────────────────────────────────────────────
 
 interface ActionCardProps {
@@ -47,19 +47,8 @@ export function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer
             {courierName} proposes to transport your item.
           </Text>
           <View style={styles.actionCardButtons}>
-            <TouchableOpacity
-              style={styles.actionBtnPrimary}
-              onPress={() => onAcceptOffer(pendingOffer.id)}
-              disabled={loading}
-            >
-              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Accept</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionBtnOutline}
-              onPress={() => onCounterOffer(pendingOffer.id)}
-            >
-              <Text style={styles.actionBtnOutlineText}>Counter Offer</Text>
-            </TouchableOpacity>
+            <Button title="Accept" size="md" fullWidth={false} style={{ flex: 1 }} onPress={() => onAcceptOffer(pendingOffer.id)} loading={loading} />
+            <Button title="Counter offer" size="md" fullWidth={false} style={{ flex: 1 }} variant="outline" onPress={() => onCounterOffer(pendingOffer.id)} />
           </View>
         </View>
       );
@@ -100,13 +89,7 @@ export function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer
               </Text>
             </View>
           ) : (
-            <TouchableOpacity
-              style={styles.actionBtnPrimary}
-              onPress={onConfirmHandover}
-              disabled={loading}
-            >
-              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Confirm Handover</Text>}
-            </TouchableOpacity>
+            <Button title="Confirm handover" size="md" onPress={onConfirmHandover} loading={loading} />
           )}
         </View>
       </View>
@@ -136,13 +119,7 @@ export function ActionCard({ conversation, userId, onAcceptOffer, onCounterOffer
               </Text>
             </View>
           ) : (
-            <TouchableOpacity
-              style={styles.actionBtnPrimary}
-              onPress={onConfirmDelivery}
-              disabled={loading}
-            >
-              {loading ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.actionBtnPrimaryText}>Confirm Delivery</Text>}
-            </TouchableOpacity>
+            <Button title="Confirm delivery" size="md" onPress={onConfirmDelivery} loading={loading} />
           )}
         </View>
       </View>

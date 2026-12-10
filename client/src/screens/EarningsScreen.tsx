@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Dimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, DollarSign, Package, Star, Calendar } from 'lucide-react-native';
+import { ArrowLeft, Banknote, Package, Star, Calendar } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
 import { colors } from '../theme';
 import { api } from '../utils/api';
 import { styles } from './EarningsScreen.styles';
-
+import Loader from '../components/ui/Loader';
 const { width } = Dimensions.get('window');
 
 // =============================================================================
@@ -106,7 +106,7 @@ export default function EarningsScreen() {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={colors.textPrimary} />
+                    <Loader size="large" color={colors.textPrimary} />
                 </View>
             </SafeAreaView>
         );
@@ -174,7 +174,7 @@ export default function EarningsScreen() {
 
                     <View style={styles.statCard}>
                         <View style={styles.statIconContainer}>
-                            <DollarSign size={20} color={colors.success} />
+                            <Banknote size={20} color={colors.success} />
                         </View>
                         <Text style={styles.statValue}>${(earnings.totalEarnings / earnings.totalDeliveries).toFixed(0)}</Text>
                         <Text style={styles.statLabel}>Per Delivery</Text>

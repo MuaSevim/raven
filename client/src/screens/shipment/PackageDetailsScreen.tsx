@@ -2,15 +2,22 @@ import { useState } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronDown, Upload, Camera, X, Package } from 'lucide-react-native';
+import { Upload, Camera, X, Package } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
 import { useShipmentStore } from '../../store/useShipmentStore';
-import { colors } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { styles } from './PackageDetailsScreen.styles';
 
+import { ChipGroup } from '../../components/ui';
 type WeightUnit = 'kg' | 'lb' | 'g';
+
+const QUICK_WEIGHTS: Record<WeightUnit, number[]> = {
+  kg: [0.5, 1, 2, 5, 10],
+  lb: [1, 2, 5, 10, 20],
+  g: [250, 500, 1000, 2000],
+};
 
 const WEIGHT_UNITS: { value: WeightUnit; label: string }[] = [
   { value: 'kg', label: 'Kilograms (kg)' },
@@ -26,7 +33,6 @@ export default function PackageDetailsScreen() {
   const [weightUnit, setWeightUnit] = useState<WeightUnit>(draft.weightUnit);
   const [content, setContent] = useState(draft.content);
   const [imageUri, setImageUri] = useState<string | null>(draft.packageImageUri);
-  const [showUnitPicker, setShowUnitPicker] = useState(false);
 
   const weightValue = parseFloat(weight);
   const canProceed =
@@ -156,51 +162,25 @@ export default function PackageDetailsScreen() {
           <Text style={styles.sectionTitle}>Package Weight</Text>
         </View>
 
-        <View style={styles.weightRow}>
-          <View style={styles.weightInputContainer}>
-            <TextInput
-              style={styles.weightInput}
-              value={weight}
-              onChangeText={handleWeightChange}
-              keyboardType="decimal-pad"
-              placeholder="1.25"
-              placeholderTextColor={colors.placeholder}
-            />
-          </View>
-
-          <TouchableOpacity
-            style={styles.unitSelector}
-            onPress={() => setShowUnitPicker(!showUnitPicker)}
-          >
-            <Text style={styles.unitText}>{weightUnit}</Text>
-            <ChevronDown size={18} color={colors.textSecondary} />
-          </TouchableOpacity>
+        <View style={styles.weightInputContainer}>
+          <TextInput
+            style={styles.weightInput}
+            value={weight}
+            onChangeText={handleWeightChange}
+            keyboardType="decimal-pad"
+            placeholder="1.25"
+            placeholderTextColor={colors.placeholder}
+          />
         </View>
 
-        {showUnitPicker && (
-          <View style={styles.unitPicker}>
-            {WEIGHT_UNITS.map((unit) => (
-              <TouchableOpacity
-                key={unit.value}
-                style={[
-                  styles.unitOption,
-                  weightUnit === unit.value && styles.unitOptionSelected,
-                ]}
-                onPress={() => {
-                  setWeightUnit(unit.value);
-                  setShowUnitPicker(false);
-                }}
-              >
-                <Text style={[
-                  styles.unitOptionText,
-                  weightUnit === unit.value && styles.unitOptionTextSelected,
-                ]}>
-                  {unit.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+          <ChipGroup options={WEIGHT_UNITS} value={weightUnit} onChange={setWeightUnit} />
+          <ChipGroup
+            options={QUICK_WEIGHTS[weightUnit].map((w) => ({ value: w, label: `${w} ${weightUnit}` }))}
+            value={weightValue}
+            onChange={(w) => setWeight(String(w))}
+          />
+        </View>
 
         {/* Content Section */}
         <Text style={styles.label}>Package Contents</Text>

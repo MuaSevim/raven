@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { View, Text, ScrollView, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl, TextInput, Modal } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, FlatList, RefreshControl, TextInput, Modal } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { Scale, Calendar, DollarSign, MapPin, Navigation, ChevronDown, Search, X, Check, Package, Plus, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react-native";
+import { Scale, Calendar, Banknote, MapPin, Navigation, ChevronDown, Search, X, Check, Package, Plus, AlertCircle, RefreshCw, ArrowLeft } from "lucide-react-native";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../utils/api";
 import type { Shipment } from "../../types/api";
@@ -11,7 +11,7 @@ import { colors, spacing } from "../../theme";
 import { normalizeText } from "../../utils/text";
 import { FilterChip, ShipmentCard, ShipmentCardSkeleton } from './ShipmentCard';
 import { styles } from './DeliveriesTab.styles';
-
+import Loader from '../../components/ui/Loader';
 type RouteModalType = "originCountry" | "originCity" | "destCountry" | "destCity" | null;
 
 export default function DeliveriesTab() {
@@ -258,7 +258,7 @@ export default function DeliveriesTab() {
     {
       id: "price",
       label: "Price",
-      icon: <DollarSign size={16} color={activeFilter === "price" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
+      icon: <Banknote size={16} color={activeFilter === "price" ? colors.textInverse : colors.textPrimary} strokeWidth={1.5} />,
     },
   ];
 
@@ -423,7 +423,7 @@ export default function DeliveriesTab() {
 
               {routeLoading ? (
                 <View style={styles.routePickerLoading}>
-                  <ActivityIndicator size="large" color={colors.textPrimary} />
+                  <Loader size="large" color={colors.textPrimary} />
                 </View>
               ) : (
                 <FlatList

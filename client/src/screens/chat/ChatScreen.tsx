@@ -1,19 +1,18 @@
 import {useState, useRef} from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Modal } from 'react-native';
+import { View, Text, FlatList, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Send, Info, Check, CheckCheck, CheckCircle, CreditCard, Minus, Plus } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { api } from '../../utils/api';
 import { chatService, FirestoreMessage } from '../../services/chatService';
-
 import {colors} from '../../theme';
 import { getCurrencySymbol } from '../../utils/format';
 import { useChatSession, type ChatParams } from './useChatSession';
 import { TrackingBar } from './TrackingBar';
 import { ActionCard } from './ActionCard';
 import { styles } from './ChatScreen.styles';
-
+import Loader from '../../components/ui/Loader';
 // ─── Types ──────────────────────────────────────────────────────────────
 
 // ─── Main Component ─────────────────────────────────────────────────────
@@ -262,7 +261,7 @@ export default function ChatScreen() {
           <View style={{ width: 120, height: 14, backgroundColor: colors.backgroundSecondary, borderRadius: 7 }} />
         </View>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="small" color={colors.textTertiary} />
+          <Loader size="small" color={colors.textTertiary} />
         </View>
       </SafeAreaView>
     );
@@ -339,7 +338,7 @@ export default function ChatScreen() {
       >
         {!messagesReady ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color={colors.textTertiary} />
+            <Loader size="small" color={colors.textTertiary} />
           </View>
         ) : (
           <>
@@ -388,7 +387,7 @@ export default function ChatScreen() {
               disabled={!messageInput.trim() || sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color={colors.textInverse} />
+                <Loader size="small" color={colors.textInverse} />
               ) : (
                 <Send size={20} color={colors.textInverse} />
               )}
@@ -443,7 +442,7 @@ export default function ChatScreen() {
                 disabled={matching}
               >
                 {matching ? (
-                  <ActivityIndicator size="small" color={colors.textInverse} />
+                  <Loader size="small" color={colors.textInverse} />
                 ) : (
                   <Text style={styles.modalConfirmText}>Confirm Match</Text>
                 )}
@@ -520,7 +519,7 @@ export default function ChatScreen() {
                 disabled={actionLoading}
               >
                 {actionLoading ? (
-                  <ActivityIndicator size="small" color={colors.textInverse} />
+                  <Loader size="small" color={colors.textInverse} />
                 ) : (
                   <Text style={styles.modalConfirmText}>Send Offer</Text>
                 )}

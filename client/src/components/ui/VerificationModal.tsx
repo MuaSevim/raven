@@ -1,17 +1,9 @@
 import { useState } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    Modal,
-    TouchableOpacity,
-    Image,
-    ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Image } from 'react-native';
 import { X, Camera, CheckCircle, Shield } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, typography, spacing, borderRadius } from '../../theme';
-
+import Loader from './Loader';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -133,7 +125,7 @@ export default function VerificationModal({
 
                     {step === 'verifying' && (
                         <View style={styles.content}>
-                            <ActivityIndicator size="large" color={colors.textPrimary} />
+                            <Loader size="large" color={colors.textPrimary} />
                             <Text style={styles.verifyingText}>Verifying your identity...</Text>
                             <Text style={styles.verifyingSubtext}>
                                 This usually takes a few seconds

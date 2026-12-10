@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { X, ArrowLeft } from 'lucide-react-native';
 import { colors, typography, spacing } from '../../theme';
 
+import Button from '../ui/Button';
 interface StepHeaderProps {
   title: string;
   currentStep: number;
@@ -55,16 +56,7 @@ interface BottomButtonProps {
 export function BottomButton({ label, onPress, disabled }: BottomButtonProps) {
   return (
     <View style={styles.bottomContainer}>
-      <TouchableOpacity
-        style={[styles.button, disabled && styles.buttonDisabled]}
-        onPress={onPress}
-        disabled={disabled}
-        activeOpacity={0.8}
-      >
-        <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>
-          {label}
-        </Text>
-      </TouchableOpacity>
+      <Button title={label} onPress={onPress} disabled={disabled} />
     </View>
   );
 }

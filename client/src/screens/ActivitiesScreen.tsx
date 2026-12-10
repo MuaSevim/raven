@@ -1,13 +1,6 @@
 import { statusTone } from '../theme/status';
 import { useState, useCallback } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    FlatList,
-    TouchableOpacity,
-    ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Package, MapPin, ArrowRight, Clock, CheckCircle, MessageCircle } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -16,7 +9,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
 import type {Shipment, PaymentTransaction} from '../types/api';
 import { getCurrencySymbol } from '../utils/format';
-
+import Loader from '../components/ui/Loader';
 interface ActivityItem {
     id: string;
     type: 'shipment' | 'offer' | 'transaction';
@@ -200,7 +193,7 @@ export default function ActivitiesScreen() {
 
             {loading ? (
                 <View style={styles.loadingContainer}>
-                    <ActivityIndicator size="large" color={colors.textPrimary} />
+                    <Loader size="large" color={colors.textPrimary} />
                 </View>
             ) : activities.length === 0 ? (
                 <View style={styles.emptyContainer}>

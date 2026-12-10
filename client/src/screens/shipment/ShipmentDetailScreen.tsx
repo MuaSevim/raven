@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ComponentRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Keyboard, Animated, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Modal, Alert, KeyboardAvoidingView, Platform, Keyboard, Animated, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, X, BadgeCheck, Package, Calendar, MessageCircle, Scale } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -11,8 +11,8 @@ import { colors, spacing } from '../../theme';
 import SkeletonLoader from '../../components/home/SkeletonLoader';
 import { getCurrencySymbol, formatDate } from '../../utils/format';
 import { styles } from './ShipmentDetailScreen.styles';
-
 import { useVerificationGate } from '../../hooks/useVerificationGate';
+import Loader from '../../components/ui/Loader';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -440,7 +440,7 @@ export default function ShipmentDetailScreen() {
                     disabled={submitting}
                   >
                     {submitting ? (
-                      <ActivityIndicator color={colors.white} />
+                      <Loader color={colors.white} />
                     ) : (
                       <Text style={styles.primaryButtonText}>Offer to deliver</Text>
                     )}
@@ -504,7 +504,7 @@ export default function ShipmentDetailScreen() {
               disabled={submitting}
             >
               {submitting ? (
-                <ActivityIndicator color={colors.white} />
+                <Loader color={colors.white} />
               ) : (
                 <Text style={styles.primaryButtonText}>Send Offer</Text>
               )}

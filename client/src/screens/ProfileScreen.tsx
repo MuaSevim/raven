@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from "react";
-import { View, Text, TouchableOpacity, TextInput, Image, Alert, ScrollView, ActivityIndicator, Modal, FlatList, Platform, KeyboardAvoidingView } from "react-native";
+import { View, Text, TouchableOpacity, TextInput, Image, Alert, ScrollView, Modal, FlatList, Platform, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { ArrowLeft, User, Mail, Phone, Camera, BadgeCheck, ChevronDown, Search, X, Check, ChevronRight } from "lucide-react-native";
@@ -15,7 +15,8 @@ import { uploadAvatarImage } from "../services/storage";
 import type { AuthMeResponse } from "../types/api";
 import { actionCodeSettings } from "../services/actionCodeSettings";
 import { styles } from './ProfileScreen.styles';
-
+import Loader from '../components/ui/Loader';
+import StatusChip from '../components/ui/StatusChip';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -92,42 +93,45 @@ export default function ProfileScreen() {
             passport: (profile as any).passport || null,
             documentUrl: (profile as any).documentUrl || null,
           });
-          setFirstName(profile.firstName || "");
-          setLastName(profile.lastName || "");
-          setEmail(profile.email || "");
-          setPhone(profile.phone || "");
-          setAvatar(avatarUrl);
+          // Only seed the form on first load; coming back from another screen must not wipe unsaved edits
+          if (!hasLoadedProfile.current) {
+            setFirstName(profile.firstName || "");
+            setLastName(profile.lastName || "");
+            setEmail(profile.email || "");
+            setPhone(profile.phone || "");
+            setAvatar(avatarUrl);
 
-          // Determine country code & phone code from what the DB actually has
-          const storedCountryCode = (profile as any).countryCode;
-          const storedPhoneCode = profile.phoneCode;
+            // Determine country code & phone code from what the DB actually has
+            const storedCountryCode = (profile as any).countryCode;
+            const storedPhoneCode = profile.phoneCode;
 
-          // Step 1: Find the country entry
-          let country: (typeof PHONE_COUNTRIES)[number] | undefined;
+            // Step 1: Find the country entry
+            let country: (typeof PHONE_COUNTRIES)[number] | undefined;
 
-          // Prefer stored countryCode (e.g. "TR")
-          if (storedCountryCode) {
-            country = PHONE_COUNTRIES.find((c) => c.code === storedCountryCode);
+            // Prefer stored countryCode (e.g. "TR")
+            if (storedCountryCode) {
+              country = PHONE_COUNTRIES.find((c) => c.code === storedCountryCode);
+            }
+
+            // Fallback: look up by phone dial code
+            if (!country && storedPhoneCode) {
+              country = PHONE_COUNTRIES.find((c) => c.dialCode === storedPhoneCode);
+            }
+
+            // If we found a country but user has no phone code stored, auto-fill with that country's dial code
+            const resolvedPhoneCode = storedPhoneCode || country?.dialCode || "+1";
+            const resolvedCountryCode = country?.code || storedCountryCode || "US";
+
+            setPhoneCode(resolvedPhoneCode);
+            setCountryCode(resolvedCountryCode);
+
+            setOriginalFirstName(profile.firstName || "");
+            setOriginalLastName(profile.lastName || "");
+            setOriginalEmail(profile.email || "");
+            setOriginalPhone(profile.phone || "");
+            setOriginalPhoneCode(profile.phoneCode || "+1");
+            setOriginalAvatar(avatarUrl);
           }
-
-          // Fallback: look up by phone dial code
-          if (!country && storedPhoneCode) {
-            country = PHONE_COUNTRIES.find((c) => c.dialCode === storedPhoneCode);
-          }
-
-          // If we found a country but user has no phone code stored, auto-fill with that country's dial code
-          const resolvedPhoneCode = storedPhoneCode || country?.dialCode || "+1";
-          const resolvedCountryCode = country?.code || storedCountryCode || "US";
-
-          setPhoneCode(resolvedPhoneCode);
-          setCountryCode(resolvedCountryCode);
-
-          setOriginalFirstName(profile.firstName || "");
-          setOriginalLastName(profile.lastName || "");
-          setOriginalEmail(profile.email || "");
-          setOriginalPhone(profile.phone || "");
-          setOriginalPhoneCode(profile.phoneCode || "+1");
-          setOriginalAvatar(avatarUrl);
           hasLoadedProfile.current = true;
         } catch (err: Error | unknown) {
           console.error("Error fetching profile:", err);
@@ -364,7 +368,7 @@ export default function ProfileScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.textPrimary} />
+          <Loader size="large" color={colors.textPrimary} />
         </View>
       </SafeAreaView>
     );
@@ -388,7 +392,7 @@ export default function ProfileScreen() {
             style={styles.saveButton}
           >
             {saving ? (
-              <ActivityIndicator size="small" color={colors.textPrimary} />
+              <Loader size="small" color={colors.textPrimary} />
             ) : (
               <Text style={styles.saveButtonText}>Save</Text>
             )}
@@ -498,6 +502,7 @@ export default function ProfileScreen() {
             onPress={handleAccountStatus}
           >
             <Text style={styles.actionButtonText}>Account Status</Text>
+            <StatusChip status={profile?.verificationStatus ?? 'unverified'} />
             <ChevronRight size={20} color={colors.textSecondary} />
           </TouchableOpacity>
           <TouchableOpacity

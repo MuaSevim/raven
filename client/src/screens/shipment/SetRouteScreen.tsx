@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Modal, FlatList, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Modal, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronDown, Search, X, Plane, MapPin, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -12,8 +12,8 @@ import { getAllCountries, getCitiesByCountry, Country } from '../../services/loc
 import { colors } from '../../theme';
 import { normalizeText } from '../../utils/text';
 import { styles } from './SetRouteScreen.styles';
-
 import { useVerificationGate } from '../../hooks/useVerificationGate';
+import Loader from '../../components/ui/Loader';
 type ModalType = 'originCountry' | 'originCity' | 'destCountry' | 'destCity' | null;
 
 export default function SetRouteScreen() {
@@ -349,7 +349,7 @@ export default function SetRouteScreen() {
 
           {loading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={colors.textPrimary} />
+              <Loader size="large" color={colors.textPrimary} />
             </View>
           ) : (
             <FlatList<Country | string>

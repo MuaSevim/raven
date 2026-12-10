@@ -4,3 +4,6 @@ export { default as Header } from './Header';
 export { default as ProgressIndicator } from './ProgressIndicator';
 export { default as SuccessModal } from './SuccessModal';
 export { default as VerificationModal } from './VerificationModal';
+export { default as Loader } from './Loader';
+export { default as StatusChip } from './StatusChip';
+export { default as ChipGroup } from './ChipGroup';
