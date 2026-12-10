@@ -19,6 +19,7 @@ import { useNavigation } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import { useAuthStore } from '../../store/useAuthStore';
 
+import Button from '../../components/ui/Button';
 // =============================================================================
 // SUB-COMPONENTS
 // =============================================================================
@@ -103,14 +104,7 @@ export default function SettingsTab() {
         </View>
 
         {/* Sign Out */}
-        <TouchableOpacity
-          style={styles.signOutButton}
-          onPress={handleSignOut}
-          activeOpacity={0.7}
-        >
-          <LogOut size={20} color={colors.error} />
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </TouchableOpacity>
+        <Button title="Sign out" variant="danger" icon={<LogOut size={20} color={colors.error} />} onPress={handleSignOut} />
 
         {/* Version */}
         <Text style={styles.version}>Version 1.0.0</Text>

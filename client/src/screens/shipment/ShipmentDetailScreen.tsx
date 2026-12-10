@@ -12,7 +12,8 @@ import SkeletonLoader from '../../components/home/SkeletonLoader';
 import { getCurrencySymbol, formatDate } from '../../utils/format';
 import { styles } from './ShipmentDetailScreen.styles';
 import { useVerificationGate } from '../../hooks/useVerificationGate';
-import Loader from '../../components/ui/Loader';
+
+import Button from '../../components/ui/Button';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -434,17 +435,7 @@ export default function ShipmentDetailScreen() {
               ) : (
                 <>
                   {/* One tap: sends the default intro. The link lets you personalise it. */}
-                  <TouchableOpacity
-                    style={styles.primaryButton}
-                    onPress={handleMakeOffer}
-                    disabled={submitting}
-                  >
-                    {submitting ? (
-                      <Loader color={colors.white} />
-                    ) : (
-                      <Text style={styles.primaryButtonText}>Offer to deliver</Text>
-                    )}
-                  </TouchableOpacity>
+                  <Button title="Offer to deliver" onPress={handleMakeOffer} loading={submitting} />
                   <TouchableOpacity style={styles.goToChatLink} onPress={openOfferModal}>
                     <MessageCircle size={16} color={colors.textSecondary} />
                     <Text style={styles.goToChatText}>Add a message first</Text>
@@ -498,17 +489,7 @@ export default function ShipmentDetailScreen() {
               textAlignVertical="top"
             />
 
-            <TouchableOpacity
-              style={[styles.primaryButton, submitting && styles.primaryButtonDisabled]}
-              onPress={handleMakeOffer}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <Loader color={colors.white} />
-              ) : (
-                <Text style={styles.primaryButtonText}>Send Offer</Text>
-              )}
-            </TouchableOpacity>
+            <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
           </Animated.View>
         </KeyboardAvoidingView>
       </Modal>

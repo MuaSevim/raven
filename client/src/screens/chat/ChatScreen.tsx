@@ -13,6 +13,7 @@ import { TrackingBar } from './TrackingBar';
 import { ActionCard } from './ActionCard';
 import { styles } from './ChatScreen.styles';
 import Loader from '../../components/ui/Loader';
+import Button from '../../components/ui/Button';
 // ─── Types ──────────────────────────────────────────────────────────────
 
 // ─── Main Component ─────────────────────────────────────────────────────
@@ -429,24 +430,8 @@ export default function ChatScreen() {
             </Text>
 
             <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
-                onPress={() => setShowMatchModal(false)}
-                disabled={matching}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmButton}
-                onPress={handleMatch}
-                disabled={matching}
-              >
-                {matching ? (
-                  <Loader size="small" color={colors.textInverse} />
-                ) : (
-                  <Text style={styles.modalConfirmText}>Confirm Match</Text>
-                )}
-              </TouchableOpacity>
+              <Button title="Cancel" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} onPress={() => setShowMatchModal(false)} disabled={matching} />
+              <Button title="Confirm match" size="md" fullWidth={false} style={{ flex: 1 }} onPress={handleMatch} loading={matching} />
             </View>
           </View>
         </View>
@@ -506,24 +491,8 @@ export default function ChatScreen() {
 
             {/* Buttons */}
             <View style={styles.modalButtons}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
-                onPress={() => setShowCounterModal(false)}
-                disabled={actionLoading}
-              >
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.modalConfirmButton}
-                onPress={handleSubmitCounterOffer}
-                disabled={actionLoading}
-              >
-                {actionLoading ? (
-                  <Loader size="small" color={colors.textInverse} />
-                ) : (
-                  <Text style={styles.modalConfirmText}>Send Offer</Text>
-                )}
-              </TouchableOpacity>
+              <Button title="Cancel" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} onPress={() => setShowCounterModal(false)} disabled={actionLoading} />
+              <Button title="Send offer" size="md" fullWidth={false} style={{ flex: 1 }} onPress={handleSubmitCounterOffer} loading={actionLoading} />
             </View>
           </View>
         </View>

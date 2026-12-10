@@ -92,17 +92,7 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
             <Text style={styles.sentEmail}>{email.trim().toLowerCase()}</Text>
           </Text>
 
-          <TouchableOpacity
-            style={styles.doneButton}
-            onPress={() => 
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'SignIn' }],
-              })
-            }
-          >
-            <Text style={styles.doneButtonText}>Done ✓</Text>
-          </TouchableOpacity>
+          <Button title="Back to sign in" onPress={() => navigation.reset({ index: 0, routes: [{ name: 'SignIn' }] })} />
 
           <TouchableOpacity onPress={handleResend} disabled={loading}>
             <Text style={styles.resendText}>
