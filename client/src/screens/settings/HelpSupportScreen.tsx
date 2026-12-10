@@ -22,8 +22,8 @@ const FAQ_DATA = [
         answer: 'Raven connects people who need items delivered with travelers heading in that direction. Post your package, match with a verified traveler, and receive your item at the destination.',
     },
     {
-        question: 'Is my payment secure?',
-        answer: 'Yes! When you match with a traveler, your payment is held securely in escrow. The traveler only receives payment after you confirm delivery.',
+        question: 'How does payment work?',
+        answer: 'During the pilot, Raven does not handle money. You and your traveler agree on the price in chat and pay each other directly, ideally after you confirm delivery. Never pay a stranger before you are comfortable with them.',
     },
     {
         question: 'How do I become a verified traveler?',
@@ -35,7 +35,7 @@ const FAQ_DATA = [
     },
     {
         question: 'What if my package is lost or damaged?',
-        answer: 'Report the issue immediately through the app. Our support team will investigate and work with both parties to find a resolution. Refunds may be issued depending on the circumstances.',
+        answer: 'Report the issue immediately through the app. Our support team will investigate and work with both parties to find a resolution. Because payment happens directly between users, any refund is arranged between the two of you.',
     },
     {
         question: 'How do I cancel a delivery?',
@@ -88,7 +88,7 @@ export default function HelpSupportScreen() {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
 
     const handleContactSupport = () => {
-        Linking.openURL('mailto:support@ravenapp.com?subject=Help%20Request');
+        Linking.openURL('mailto:mua.sevim@gmail.com?subject=Help%20Request');
     };
 
     return (
@@ -112,7 +112,7 @@ export default function HelpSupportScreen() {
                     <Mail size={24} color={colors.textPrimary} />
                     <View style={styles.contactContent}>
                         <Text style={styles.contactTitle}>Contact Support</Text>
-                        <Text style={styles.contactSubtitle}>support@ravenapp.com</Text>
+                        <Text style={styles.contactSubtitle}>mua.sevim@gmail.com</Text>
                     </View>
                 </TouchableOpacity>
 

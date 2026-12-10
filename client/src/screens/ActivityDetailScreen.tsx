@@ -339,14 +339,14 @@ export default function ActivityDetailScreen() {
 
         {/* Payment Progress */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Payment Status</Text>
+          <Text style={styles.cardTitle}>Payment</Text>
           <View style={styles.paymentRow}>
             <View style={[styles.paymentDot, shipment.status !== 'DELIVERED' && styles.paymentDotActive]}>
               <Lock size={12} color={shipment.status !== 'DELIVERED' ? '#fff' : colors.textTertiary} />
             </View>
             <View style={styles.paymentInfo}>
-              <Text style={styles.paymentLabel}>{shipment.status !== 'DELIVERED' ? 'Payment Held' : 'Payment Held ✓'}</Text>
-              <Text style={styles.paymentValue}>{currencySymbol}{shipment.price} in escrow</Text>
+              <Text style={styles.paymentLabel}>Price agreed</Text>
+              <Text style={styles.paymentValue}>{currencySymbol}{shipment.price} — pay directly</Text>
             </View>
           </View>
           <View style={[styles.paymentConnector, shipment.status === 'DELIVERED' && styles.paymentConnectorActive]} />
@@ -355,8 +355,8 @@ export default function ActivityDetailScreen() {
               <CheckCircle size={12} color={shipment.status === 'DELIVERED' ? '#fff' : colors.textTertiary} />
             </View>
             <View style={styles.paymentInfo}>
-              <Text style={styles.paymentLabel}>{shipment.status === 'DELIVERED' ? 'Payment Released ✓' : 'Pending Release'}</Text>
-              <Text style={styles.paymentValue}>Upon delivery confirmation</Text>
+              <Text style={styles.paymentLabel}>{shipment.status === 'DELIVERED' ? 'Payment due ✓' : 'Payment after delivery'}</Text>
+              <Text style={styles.paymentValue}>Settle directly with your traveler</Text>
             </View>
           </View>
         </View>

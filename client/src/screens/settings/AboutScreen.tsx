@@ -43,7 +43,7 @@ export default function AboutScreen() {
                     <Text style={styles.body}>
                         1. <Text style={styles.bold}>Post your package</Text> – Share where you need something delivered.{'\n\n'}
                         2. <Text style={styles.bold}>Match with a traveler</Text> – Verified travelers heading your route reach out.{'\n\n'}
-                        3. <Text style={styles.bold}>Secure handshake</Text> – Payment is held safely until delivery is confirmed.{'\n\n'}
+                        3. <Text style={styles.bold}>Agree and pay directly</Text> – Settle the agreed price with your traveler once delivery is confirmed.{'\n\n'}
                         4. <Text style={styles.bold}>Receive your package</Text> – Get notified when your item arrives!
                     </Text>
                 </View>

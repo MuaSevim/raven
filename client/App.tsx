@@ -3,8 +3,21 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./src/services/firebaseConfig";
 import { useAuthStore } from "./src/store/useAuthStore";
 import Navigation from "./src/navigation"; // Your navigation container
+import * as Sentry from "@sentry/react-native";
 
-export default function App() {
+// Crash reporting. Does nothing until EXPO_PUBLIC_SENTRY_DSN is set (the DSN is
+// not a secret). No PII is sent by default.
+const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    sendDefaultPii: false,
+    tracesSampleRate: 0.1,
+    enabled: !__DEV__,
+  });
+}
+
+function App() {
   const { setUser, setLoading } = useAuthStore();
 
   useEffect(() => {
@@ -19,3 +32,5 @@ export default function App() {
 
   return <Navigation />;
 }
+
+export default sentryDsn ? Sentry.wrap(App) : App;

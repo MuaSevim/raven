@@ -37,7 +37,7 @@ export default function PaymentProgress({ status, amount, currency }: PaymentPro
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Payment Status</Text>
+            <Text style={styles.title}>Payment</Text>
 
             <View style={styles.stepsContainer}>
                 {/* Payment Held */}
@@ -51,10 +51,10 @@ export default function PaymentProgress({ status, amount, currency }: PaymentPro
                     </View>
                     <View style={styles.stepContent}>
                         <Text style={[styles.stepLabel, !isDelivered && styles.stepLabelActive]}>
-                            Payment Held
+                            Price agreed
                         </Text>
                         <Text style={styles.stepDescription}>
-                            {currencySymbol}{amount} secured in escrow
+                            {currencySymbol}{amount} — pay your traveler directly
                         </Text>
                     </View>
                 </View>
@@ -73,10 +73,10 @@ export default function PaymentProgress({ status, amount, currency }: PaymentPro
                     </View>
                     <View style={styles.stepContent}>
                         <Text style={[styles.stepLabel, isDelivered && styles.stepLabelActive]}>
-                            Payment Released
+                            Payment settled
                         </Text>
                         <Text style={styles.stepDescription}>
-                            {isDelivered ? 'Funds transferred to Raven' : 'Upon delivery confirmation'}
+                            {isDelivered ? 'Delivered' : 'After delivery is confirmed'}
                         </Text>
                     </View>
                 </View>

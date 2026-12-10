@@ -29,7 +29,7 @@ export default function PrivacyPolicyScreen() {
                         • Account information (name, email, phone number){'\n'}
                         • Profile information (avatar, verification documents){'\n'}
                         • Shipment details (routes, package descriptions){'\n'}
-                        • Payment information (processed securely via Stripe){'\n'}
+                        • Delivery agreement details (agreed price and currency; Raven does not process or store card details){'\n'}
                         • Communications (messages between users)
                     </Text>
                 </View>
@@ -40,7 +40,7 @@ export default function PrivacyPolicyScreen() {
                         We use your information to:{'\n\n'}
                         • Provide and improve our services{'\n'}
                         • Match travelers with shipment requests{'\n'}
-                        • Process payments securely{'\n'}
+                        • Record the price you agree with your match{'\n'}
                         • Communicate updates and notifications{'\n'}
                         • Ensure platform safety and prevent fraud
                     </Text>
@@ -51,7 +51,7 @@ export default function PrivacyPolicyScreen() {
                     <Text style={styles.body}>
                         We share your information only:{'\n\n'}
                         • With other users as needed for deliveries{'\n'}
-                        • With service providers (payment processors, hosting){'\n'}
+                        • With service providers (hosting, authentication, crash reporting){'\n'}
                         • When required by law{'\n'}
                         • With your explicit consent
                     </Text>
@@ -61,8 +61,8 @@ export default function PrivacyPolicyScreen() {
                     <Text style={styles.heading}>4. Data Security</Text>
                     <Text style={styles.body}>
                         We implement industry-standard security measures including encryption,
-                        secure data storage, and regular security audits. Payment information
-                        is processed by PCI-compliant payment processors.
+                        and secure data storage. Raven does not collect card details; payment
+                        between users happens directly, outside the app.
                     </Text>
                 </View>
 
@@ -82,7 +82,7 @@ export default function PrivacyPolicyScreen() {
                     <Text style={styles.heading}>6. Contact Us</Text>
                     <Text style={styles.body}>
                         For privacy-related inquiries, contact us at:{'\n\n'}
-                        privacy@ravenapp.com
+                        mua.sevim@gmail.com
                     </Text>
                 </View>
             </ScrollView>

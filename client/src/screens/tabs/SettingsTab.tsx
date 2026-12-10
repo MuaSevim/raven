@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ChevronRight,
-  Bell,
   Shield,
   HelpCircle,
   Info,
@@ -81,9 +80,6 @@ export default function SettingsTab() {
   const navigation = useNavigation<any>();
   const { signOut: authSignOut } = useAuthStore();
 
-  const [darkMode, setDarkMode] = useState(false);
-  const [notifications, setNotifications] = useState(true);
-
   const handleSignOut = () => {
     Alert.alert(
       'Sign Out',
@@ -112,25 +108,6 @@ export default function SettingsTab() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {/* Preferences */}
-        <View style={styles.group}>
-          <SettingsToggle
-            label="Push Notifications"
-            icon={<Bell size={20} color={colors.textPrimary} />}
-            value={notifications}
-            onValueChange={setNotifications}
-          />
-        </View>
-
-        {/* Appearance */}
-        {/* <View style={styles.group}>
-          <SettingsToggle
-            label="Dark Mode"
-            value={darkMode}
-            onValueChange={setDarkMode}
-          />
-        </View> */}
-
         {/* Info & Legal */}
         <View style={styles.group}>
           <SettingsItem
