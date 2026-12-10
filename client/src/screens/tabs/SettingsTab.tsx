@@ -11,7 +11,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ChevronRight,
-  CreditCard,
   Bell,
   Shield,
   HelpCircle,
@@ -113,16 +112,6 @@ export default function SettingsTab() {
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {/* Payment */}
-        <View style={styles.group}>
-          <SettingsItem
-            label="Payment Methods"
-            icon={<CreditCard size={20} color={colors.textPrimary} />}
-            onPress={() => navigation.navigate('PaymentMethods')}
-            showBorder={false}
-          />
-        </View>
-
         {/* Preferences */}
         <View style={styles.group}>
           <SettingsToggle

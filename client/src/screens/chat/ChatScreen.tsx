@@ -559,23 +559,6 @@ export default function ChatScreen() {
     setMatching(true);
 
     try {
-      const paymentMethodsResponse = await api.payments.getMethods();
-      const paymentMethods = paymentMethodsResponse.data || [];
-
-      if (paymentMethods.length === 0) {
-        setShowMatchModal(false);
-        setMatching(false);
-        Alert.alert(
-          'Payment Required',
-          'Please add a payment method before matching with a courier.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Add Card', onPress: () => navigation.navigate('AddCard') },
-          ]
-        );
-        return;
-      }
-
       await api.payments.holdPayment(
         conversation.shipment?.id || '',
         conversation.otherUser?.id || ''
@@ -584,19 +567,19 @@ export default function ChatScreen() {
       // Send system message to Firestore
       await chatService.sendMessage(conversation.id, {
         senderId: 'system',
-        text: `🎉 Match confirmed! Payment of ${getCurrencySymbol(conversation.shipment?.currency || 'USD')}${conversation.shipment?.price || 0} has been held securely.`,
+        text: `🎉 Match confirmed! Agreed price: ${getCurrencySymbol(conversation.shipment?.currency || 'USD')}${conversation.shipment?.price || 0}. Please pay each other directly.`,
         type: 'SYSTEM',
       });
 
       // Also update PG
       await api.conversations.sendMessage(
         conversation.id,
-        `🎉 Match confirmed! Payment held securely.`
+        `🎉 Match confirmed! Please pay each other directly.`
       );
 
       setShowMatchModal(false);
       await fetchConversationMeta();
-      Alert.alert('Success', 'Match confirmed! Payment has been held securely.');
+      Alert.alert('Success', 'Match confirmed! Arrange payment directly with your courier.');
     } catch (err: Error | unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to process match';
       console.error('Error matching:', err);
@@ -828,7 +811,7 @@ export default function ChatScreen() {
             </View>
 
             <Text style={styles.modalNote}>
-              The passenger will receive payment once you confirm delivery.
+              Pay the passenger directly once you confirm delivery.
             </Text>
 
             <View style={styles.modalButtons}>

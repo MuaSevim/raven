@@ -176,24 +176,8 @@ export class PaymentsService {
       throw new BadRequestException('Payment already exists for this shipment');
     }
 
-    // Get payment method
-    let paymentMethod;
-    if (dto.paymentMethodId) {
-      paymentMethod = await this.prisma.paymentMethod.findUnique({
-        where: { id: dto.paymentMethodId },
-      });
-      if (!paymentMethod || paymentMethod.userId !== userId) {
-        throw new BadRequestException('Invalid payment method');
-      }
-    } else {
-      // Use default
-      paymentMethod = await this.getDefaultPaymentMethod(userId);
-      if (!paymentMethod) {
-        throw new BadRequestException('No payment method available. Please add a card first.');
-      }
-    }
-
-    // Create transaction with HELD status (fake hold)
+    // Pilot: no card is collected. Sender and courier settle the amount directly.
+    // Create transaction record (HELD keeps the release/refund flow working)
     const transaction = await this.prisma.transaction.create({
       data: {
         amount: shipment.price,
@@ -203,7 +187,6 @@ export class PaymentsService {
         payerId: userId,
         payeeId: dto.courierId,
         shipmentId: dto.shipmentId,
-        paymentMethodId: paymentMethod.id,
       },
     });
 
@@ -245,7 +228,7 @@ export class PaymentsService {
     return {
       success: true,
       transaction,
-      message: `$${shipment.price} ${shipment.currency} held successfully. Funds will be released upon delivery.`,
+      message: `Match confirmed. Agree on payment of ${shipment.price} ${shipment.currency} directly with your courier.`,
     };
   }
 

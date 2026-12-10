@@ -58,7 +58,6 @@ import { ChatScreen } from "./screens/chat";
 import { InboxScreen } from "./screens/inbox";
 
 // Payment Screens
-import { AddCardScreen, PaymentMethodsScreen } from "./screens/payments";
 
 // Delivery Screens
 import { DeliveryTrackingScreen } from "./screens/delivery";
@@ -102,8 +101,6 @@ export type RootStackParamList = {
     recipientName?: string;
   };
   Inbox: undefined;
-  AddCard: { card?: { id: string } } | undefined;
-  PaymentMethods: undefined;
   DeliveryTracking: { transactionId: string };
   Profile: undefined;
   UpdatePassword: undefined;
@@ -229,8 +226,6 @@ export default function Navigation() {
             <Stack.Screen name="ShipmentDetail" component={ShipmentDetailScreen} />
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Inbox" component={InboxScreen} />
-            <Stack.Screen name="AddCard" component={AddCardScreen} />
-            <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
             <Stack.Screen name="DeliveryTracking" component={DeliveryTrackingScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="UpdatePassword" component={UpdatePasswordScreen} />
