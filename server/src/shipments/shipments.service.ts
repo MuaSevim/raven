@@ -181,7 +181,7 @@ export class ShipmentsService {
             lastName: true,
             avatar: true,
             verificationStatus: true,
-            createdAt: true,
+            joinedAt: true,
             country: true,
             city: true,
           },

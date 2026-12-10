@@ -11,6 +11,7 @@ import { TravelsModule } from './travels/travels.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { PaymentsModule } from './payments/payments.module';
 import { UsersModule } from './users/users.module';
+import { UploadsModule } from './uploads/uploads.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { UsersModule } from './users/users.module';
     ConversationsModule,
     PaymentsModule,
     UsersModule,
+    UploadsModule,
   ],
   controllers: [AppController],
   providers: [
