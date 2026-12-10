@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Clock, CheckCircle, Package, XCircle, Plane, HandHeart, Send } from 'lucide-react-native';
+import {Clock, CheckCircle, XCircle, Plane, HandHeart, Send} from 'lucide-react-native';
 import { typography, spacing, borderRadius } from '../../theme';
 import { statusTone } from '../../theme/status';
 

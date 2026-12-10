@@ -13,7 +13,7 @@ import {
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
 import { useAuthStore } from "./store/useAuthStore";
-import { colors, spacing } from "./theme";
+import {colors} from "./theme";
 
 // Screens
 import WelcomeScreen from "./screens/WelcomeScreen";

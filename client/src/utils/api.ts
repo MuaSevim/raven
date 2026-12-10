@@ -7,33 +7,7 @@ import { API_URL } from '../config';
 import { useAuthStore } from '../store/useAuthStore';
 import { auth } from '../services/firebaseConfig';
 import { withCache, invalidateCache } from './cache';
-import type {
-  User,
-  AuthResponse,
-  AuthMeResponse,
-  CheckEmailResponse,
-  Shipment,
-  ShipmentOffer,
-  ShipmentsResponse,
-  ShipmentOffersResponse,
-  Conversation,
-  ConversationsResponse,
-  ConversationDetailResponse,
-  UnreadConversationsResponse,
-  MessagesResponse,
-  PaymentMethod,
-  PaymentTransaction,
-  PaymentMethodsResponse,
-  TransactionsResponse,
-  PaymentHoldResponse,
-  PaymentReleaseResponse,
-  PaymentRefundResponse,
-  Travel,
-  TravelsResponse,
-  UserProfile,
-  UserProfileResponse,
-  ApiError,
-} from '../types/api';
+import type {User, AuthResponse, AuthMeResponse, CheckEmailResponse, Shipment, ShipmentOffer, ShipmentsResponse, ShipmentOffersResponse, Conversation, ConversationsResponse, ConversationDetailResponse, UnreadConversationsResponse, MessagesResponse, PaymentMethod, PaymentMethodsResponse, TransactionsResponse, PaymentHoldResponse, PaymentReleaseResponse, PaymentRefundResponse, Travel, TravelsResponse, UserProfileResponse, ApiError} from '../types/api';
 
 const DEFAULT_TIMEOUT = 30000;
 
@@ -415,5 +389,4 @@ export const api = {
       }),
   },
 };
-
 

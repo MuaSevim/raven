@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { MapPin, ChevronRight } from 'lucide-react-native';
+import {MapPin} from 'lucide-react-native';
 import { colors, typography, spacing, borderRadius } from '../../theme';
 import StatusBadge from './StatusBadge';
 

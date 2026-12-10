@@ -1,29 +1,18 @@
 import React, { useReducer, useEffect } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  KeyboardAvoidingView,
-  Modal,
-  FlatList,
-  Alert,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Platform, KeyboardAvoidingView, Modal, FlatList, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { User, Phone, Mail, ChevronDown, Search, X, Check } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { colors, typography, spacing, borderRadius } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
 import { PHONE_COUNTRIES, PhoneCountry } from '../../services/locationApi';
 import { api } from '../../utils/api';
 import { normalizeText } from '../../utils/text';
 import type { AuthMeResponse } from '../../types/api';
+import { styles } from './ContactDetailsScreen.styles';
 
 // =============================================================================
 // TYPES
@@ -577,33 +566,3 @@ export default function ContactDetailsScreen() {
 }
 
 // Styles remain the same...
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1 },
-  contentContainer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg },
-  sectionTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.base, color: colors.textPrimary },
-  hint: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary, marginTop: spacing.xs, marginBottom: spacing.md },
-  label: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textSecondary, marginBottom: spacing.xs, marginTop: spacing.md },
-  inputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, gap: spacing.sm },
-  input: { flex: 1, fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textPrimary, paddingVertical: spacing.md },
-  phoneRow: { flexDirection: 'row', gap: spacing.sm },
-  countrySelector: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, gap: spacing.xs },
-  flag: { fontSize: 24 },
-  dialCode: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.sm, color: colors.textPrimary },
-  phoneInputContainer: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, gap: spacing.sm },
-  phoneInput: { flex: 1, fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textPrimary, paddingVertical: spacing.md },
-  privacyNote: { backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, padding: spacing.md, marginTop: spacing.lg },
-  privacyText: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary, textAlign: 'center' },
-  modalContainer: { flex: 1, backgroundColor: colors.background },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  modalTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
-  modalCloseBtn: { padding: spacing.xs },
-  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, margin: spacing.lg, gap: spacing.sm },
-  searchInput: { flex: 1, fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textPrimary, paddingVertical: spacing.md },
-  countryItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  countryFlag: { fontSize: 28 },
-  countryInfo: { flex: 1 },
-  countryName: { fontFamily: typography.fontFamily.medium, fontSize: typography.fontSize.base, color: colors.textPrimary },
-  countryDialCode: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary, marginTop: 2 },
-});

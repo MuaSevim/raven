@@ -14,7 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
-import type { Shipment, ShipmentOffer, PaymentTransaction } from '../types/api';
+import type {Shipment, PaymentTransaction} from '../types/api';
 import { getCurrencySymbol } from '../utils/format';
 
 interface ActivityItem {

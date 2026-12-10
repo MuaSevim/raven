@@ -5,7 +5,6 @@ import { ArrowLeft, Wifi, Server, CheckCircle, XCircle } from 'lucide-react-nati
 import { useNavigation } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { API_URL } from '../config';
-import { api } from '../utils/api';
 
 interface TestResult {
     name: string;

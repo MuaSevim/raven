@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
-  Switch,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,31 +43,6 @@ function SettingsItem({ label, onPress, showBorder = true, icon }: SettingsItemP
       </View>
       <ChevronRight size={20} color={colors.textTertiary} />
     </TouchableOpacity>
-  );
-}
-
-interface SettingsToggleProps {
-  label: string;
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  icon?: React.ReactNode;
-}
-
-function SettingsToggle({ label, value, onValueChange, icon }: SettingsToggleProps) {
-  return (
-    <View style={[styles.settingsItem, styles.noBorder]}>
-      <View style={styles.itemLeft}>
-        {icon}
-        <Text style={styles.itemLabel}>{label}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: colors.border, true: colors.textPrimary }}
-        thumbColor={colors.background}
-        ios_backgroundColor={colors.border}
-      />
-    </View>
   );
 }
 

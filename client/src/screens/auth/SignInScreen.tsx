@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Image,
-} from 'react-native';
+import {View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, Image} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -40,9 +30,6 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
 
   // Check if form is valid for button state
   const isFormValid = email.trim().length > 0 && password.length >= 6;
-
-
-
 
   const handleSignIn = async () => {
     // Clear any previous errors
@@ -224,7 +211,6 @@ export default function SignInScreen({ navigation }: SignInScreenProps) {
               disabled={!isFormValid}
               style={styles.signInButton}
             />
-
 
           </View>
 

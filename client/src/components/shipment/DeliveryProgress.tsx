@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { CheckCircle, Circle, Plane, HandHeart, Package } from 'lucide-react-native';
+import {CheckCircle, Plane, HandHeart, Package} from 'lucide-react-native';
 import { colors, typography, spacing } from '../../theme';
 
 // =============================================================================
