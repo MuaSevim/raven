@@ -138,13 +138,11 @@ export class UpdateUserDto {
   @IsString()
   phoneCode?: string;
 
-  @IsOptional()
-  @IsString()
-  passport?: string;
+}
 
-  @IsOptional()
+export class SubmitVerificationDto {
   @IsString()
-  documentUrl?: string;
+  passport!: string;
 }
 
 export class VerifyEmailDto {

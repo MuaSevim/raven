@@ -11,6 +11,7 @@ import { invalidateCache } from "../utils/cache";
 import { PHONE_COUNTRIES, PhoneCountry } from "../services/locationApi";
 import { updateEmail, sendEmailVerification } from "firebase/auth";
 import { normalizeText } from "../utils/text";
+import { toLocalJpeg } from "../utils/image";
 import { uploadAvatarImage } from "../services/storage";
 import type { AuthMeResponse } from "../types/api";
 import { actionCodeSettings } from "../services/actionCodeSettings";
@@ -243,7 +244,7 @@ export default function ProfileScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setAvatar(result.assets[0].uri);
+        setAvatar(await toLocalJpeg(result.assets[0].uri, 600));
       }
     } catch (error) {
       console.error("Error picking image:", error);
@@ -271,7 +272,7 @@ export default function ProfileScreen() {
       });
 
       if (!result.canceled && result.assets[0]) {
-        setAvatar(result.assets[0].uri);
+        setAvatar(await toLocalJpeg(result.assets[0].uri, 600));
       }
     } catch (error) {
       console.error("Error taking photo:", error);
@@ -285,8 +286,8 @@ export default function ProfileScreen() {
 
   const showImageOptions = () => {
     const options = [
-      { text: 'Take Photo', onPress: () => setTimeout(handleTakePhoto, 100) },
-      { text: 'Choose from Library', onPress: () => setTimeout(handlePickImage, 100) },
+      { text: 'Take Photo', onPress: () => setTimeout(handleTakePhoto, 350) },
+      { text: 'Choose from Library', onPress: () => setTimeout(handlePickImage, 350) },
     ];
     
     if (avatar) {
@@ -310,10 +311,6 @@ export default function ProfileScreen() {
   const handlePhoneChange = (value: string) => {
     const cleaned = value.replace(/\D/g, "");
     setPhone(cleaned);
-  };
-
-  const handleMyFlights = () => {
-    Alert.alert('Coming soon', 'My Flights will be available in a future update.');
   };
 
   const getInitial = () => {
@@ -478,13 +475,6 @@ export default function ProfileScreen() {
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={handleMyFlights}
-          >
-            <Text style={styles.actionButtonText}>My Flights</Text>
-            <ChevronRight size={20} color={colors.textSecondary} />
-          </TouchableOpacity>
           <TouchableOpacity
             style={styles.actionButton}
             onPress={() => navigation.navigate("Earnings")}

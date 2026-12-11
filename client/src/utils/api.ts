@@ -207,6 +207,9 @@ export const api = {
         body: JSON.stringify(data),
       }),
 
+    submitVerification: (passport: string) =>
+      apiRequest<User>('/auth/verification', { method: 'POST', body: JSON.stringify({ passport }) }),
+
     updatePassword: (currentPassword: string, newPassword: string) =>
       apiRequest<{ message: string }>('/auth/password', {
         method: 'PATCH',

@@ -85,7 +85,7 @@ export default function HomeTab() {
   };
 
   const mine = (activity.data ?? []).slice(0, 3);
-  const soon = (nearby.data?.data ?? []).filter((s) => s.sender?.id !== user?.uid).slice(0, 5);
+  const soon = (nearby.data?.data ?? []).filter((s) => s.sender?.id !== user?.uid).slice(0, 3);
   const unreadCount = unread.data?.unreadCount ?? 0;
 
   return (

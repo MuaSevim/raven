@@ -226,10 +226,39 @@ export class AuthService implements OnModuleInit {
    * Get user by Firebase UID
    */
   async getUserById(uid: string) {
-    const user = await this.prisma.user.findUnique({
+    let user = await this.prisma.user.findUnique({
       where: { id: uid },
     });
 
+    // Optional demo mode: approve a pending submission after N seconds (AUTO_VERIFY_SECONDS).
+    // Unset by default, so real approvals stay manual.
+    const wait = Number(process.env.AUTO_VERIFY_SECONDS);
+    if (user && user.verificationStatus === 'pending' && Number.isFinite(wait) && wait > 0) {
+      if (Date.now() - user.updatedAt.getTime() >= wait * 1000) {
+        user = await this.prisma.user.update({ where: { id: uid }, data: { verificationStatus: 'verified' } });
+      }
+    }
+
+    return this.mapUserForClient(user)!;
+  }
+
+  /**
+   * Submit the passport for review: unverified/rejected -> pending.
+   * Pending and verified accounts are returned unchanged.
+   */
+  async submitVerification(uid: string, passport: string) {
+    const existing = await this.prisma.user.findUnique({ where: { id: uid }, select: { verificationStatus: true } });
+    if (!existing) throw new BadRequestException('User not found');
+    if (existing.verificationStatus === 'suspended') {
+      throw new BadRequestException('Your account is suspended. Please contact support.');
+    }
+    if (existing.verificationStatus === 'pending' || existing.verificationStatus === 'verified') {
+      return this.getUserById(uid);
+    }
+    const user = await this.prisma.user.update({
+      where: { id: uid },
+      data: { passport, verificationStatus: 'pending' },
+    });
     return this.mapUserForClient(user)!;
   }
 
@@ -249,17 +278,12 @@ export class AuthService implements OnModuleInit {
    * Update user profile
    */
   async updateUser(uid: string, dto: UpdateUserDto) {
-    const { birthDay, birthMonth, birthYear, avatar, passport, documentUrl, ...rest } = dto;
+    const { birthDay, birthMonth, birthYear, avatar, ...rest } = dto;
     const dateOfBirth = this.buildDateOfBirth(birthDay, birthMonth, birthYear);
 
     const existingUser = await this.prisma.user.findUnique({
       where: { id: uid },
-      select: {
-        avatar: true,
-        passport: true,
-        documentUrl: true,
-        verificationStatus: true,
-      },
+      select: { avatar: true },
     });
 
     if (!existingUser) {
@@ -277,26 +301,13 @@ export class AuthService implements OnModuleInit {
       rest.email = normalizedEmail;
     }
 
-    const nextAvatar = avatar !== undefined
-      ? this.normalizeAvatarUrl(avatar)
-      : existingUser.avatar;
-    const nextPassport = passport !== undefined ? passport : existingUser.passport;
-    const nextDocumentUrl = documentUrl !== undefined ? documentUrl : existingUser.documentUrl;
-
-    const hasAllVerificationDocs = Boolean(nextAvatar) && Boolean(nextPassport) && Boolean(nextDocumentUrl);
-    const lockedStatus = existingUser.verificationStatus === 'suspended' || existingUser.verificationStatus === 'rejected';
-    const nextVerificationStatus = lockedStatus
-      ? existingUser.verificationStatus
-      : (hasAllVerificationDocs ? 'verified' : 'unverified');
+    const nextAvatar = avatar !== undefined ? this.normalizeAvatarUrl(avatar) : existingUser.avatar;
 
     const user = await this.prisma.user.update({
       where: { id: uid },
       data: {
         ...rest,
         ...(avatar !== undefined ? { avatar: nextAvatar } : {}),
-        ...(passport !== undefined ? { passport } : {}),
-        ...(documentUrl !== undefined ? { documentUrl } : {}),
-        verificationStatus: nextVerificationStatus,
         ...(dateOfBirth !== undefined ? { dateOfBirth } : {}),
       },
     });

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ComponentRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, Keyboard } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, BadgeCheck, Package, Calendar, MessageCircle, Scale } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -15,7 +15,7 @@ import { useVerificationGate } from '../../hooks/useVerificationGate';
 
 import Button from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Dialog';
-import Sheet from '../../components/ui/Sheet';
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -32,6 +32,8 @@ interface UserOffer {
 // MAIN COMPONENT
 // =============================================================================
 
+const OFFER_INTRO = "Hi! I'm traveling on this route and can deliver your package.";
+
 export default function ShipmentDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -42,8 +44,6 @@ export default function ShipmentDetailScreen() {
 
   const [shipment, setShipment] = useState<ShipmentDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showOfferModal, setShowOfferModal] = useState(false);
-  const [offerMessage, setOfferMessage] = useState("Hi! I'm traveling on this route and can deliver your package.");
   const [submitting, setSubmitting] = useState(false);
   const [userOffer, setUserOffer] = useState<UserOffer | null>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -91,24 +91,14 @@ export default function ShipmentDetailScreen() {
     }
   };
 
-  const openOfferModal = () => setShowOfferModal(true);
-  const closeOfferModal = () => {
-    Keyboard.dismiss();
-    setShowOfferModal(false);
-  };
-
   const handleMakeOffer = async () => {
     if (!shipment || !user) return;
     const ok = await requireVerified();
     if (!ok) return;
-    if (!offerMessage || offerMessage.trim().length < 10) {
-      Alert.alert('Message too short', 'Please write at least 10 characters to introduce yourself.');
-      return;
-    }
     setSubmitting(true);
 
     try {
-      const offer = await api.shipments.submitOffer(shipment.id, offerMessage.trim());
+      const offer = await api.shipments.submitOffer(shipment.id, OFFER_INTRO);
       // The server creates the conversation together with the offer
       const conversationId = offer.conversationId;
       setUserOffer({ id: offer.id, status: 'PENDING', conversationId });
@@ -118,15 +108,13 @@ export default function ShipmentDetailScreen() {
         try {
           await chatService.sendMessage(conversationId, {
             senderId: user.uid,
-            text: offerMessage.trim(),
+            text: OFFER_INTRO,
             type: 'OFFER',
           });
         } catch (fsErr) {
           console.warn('Firestore write failed (non-critical):', fsErr);
         }
       }
-
-      closeOfferModal();
 
       // Navigate to Chat with conversationId so it loads instantly
       setTimeout(() => {
@@ -404,14 +392,7 @@ export default function ShipmentDetailScreen() {
                   </TouchableOpacity>
                 </>
               ) : (
-                <>
-                  {/* One tap: sends the default intro. The link lets you personalise it. */}
-                  <Button title="Offer to deliver" onPress={handleMakeOffer} loading={submitting} />
-                  <TouchableOpacity style={styles.goToChatLink} onPress={openOfferModal}>
-                    <MessageCircle size={16} color={colors.textSecondary} />
-                    <Text style={styles.goToChatText}>Add a message first</Text>
-                  </TouchableOpacity>
-                </>
+                <Button title="Offer to deliver" onPress={handleMakeOffer} loading={submitting} />
               )}
             </View>
           )}
@@ -419,20 +400,6 @@ export default function ShipmentDetailScreen() {
 
         <View style={styles.bottomPadding} />
       </ScrollView>
-
-      <Sheet visible={showOfferModal} title="Make an offer" onClose={closeOfferModal}>
-        <Text style={styles.modalSubtitle}>Introduce yourself to {senderName}</Text>
-        <TextInput
-          style={styles.modalInput}
-          value={offerMessage}
-          onChangeText={setOfferMessage}
-          placeholder="Hi! I'm traveling on this route..."
-          placeholderTextColor={colors.textTertiary}
-          multiline
-          textAlignVertical="top"
-        />
-        <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
-      </Sheet>
     </SafeAreaView>
   );
 }

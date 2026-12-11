@@ -25,6 +25,22 @@ const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 const PREFIX = 'seed-tr-';
 
+// Real photos of parcels and boxes (Wikimedia Commons, freely licensed) so demo cards look like real posts
+const PACKAGE_PHOTOS = [
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Attackfoto_-_In_the_photostudio_%2810246934063%29.jpg/960px-Attackfoto_-_In_the_photostudio_%2810246934063%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Verpackung_%2834%29.jpg/960px-Verpackung_%2834%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Box_of_thread_%28AM_1995.177.194-2%29.jpg/960px-Box_of_thread_%28AM_1995.177.194-2%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Gift_set_%28AM_2015.51.70-8%29.jpg/960px-Gift_set_%28AM_2015.51.70-8%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Koyo_Bear_Sharpman_Vintage_Shoe_Box.jpg/960px-Koyo_Bear_Sharpman_Vintage_Shoe_Box.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Shoe_box.jpg/960px-Shoe_box.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Shoe_box_%282%29.jpg/960px-Shoe_box_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/CARE_%28Cooperative_for_American_Remittances_to_Europe%29_Package%2C_1962.jpg/960px-CARE_%28Cooperative_for_American_Remittances_to_Europe%29_Package%2C_1962.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Eco-friendly_cardboard_packaging_for_takeaways.jpg/960px-Eco-friendly_cardboard_packaging_for_takeaways.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/USDA_RD_USEC_Xochitl_Torres_Small_in_Ohio_%2820230208-USDA-RD-OH-HAS-0082%29.jpg/960px-USDA_RD_USEC_Xochitl_Torres_Small_in_Ohio_%2820230208-USDA-RD-OH-HAS-0082%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Padded_Mailer.jpg/960px-Padded_Mailer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+  'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Parcelfromamazon.jpeg/960px-Parcelfromamazon.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail',
+];
+
 // [first, last, home city, portrait gender, portrait number] - portraits are real-looking photos from randomuser.me
 const PEOPLE: [string, string, string, 'men' | 'women', number][] = [
   ['Elif', 'Yılmaz', 'İstanbul', 'women', 44], ['Mehmet', 'Kaya', 'Ankara', 'men', 32], ['Zeynep', 'Demir', 'İzmir', 'women', 65],
@@ -107,7 +123,7 @@ async function create() {
           weight, weightUnit: 'kg', content, packageType: packageType as any,
           dateStart: days(start), dateEnd: days(start + rnd(4, 12)),
           price: price(intl(r), weight),
-          imageUrl: `https://picsum.photos/seed/raven-${i}-${rnd(1, 9999)}/800/600`,
+          imageUrl: PACKAGE_PHOTOS[rnd(0, PACKAGE_PHOTOS.length - 1)],
           currency: 'TRY', status: 'OPEN',
           senderFullName: `${person[0]} ${person[1]}`, senderPhoneCode: '+90',
           senderId: sender,

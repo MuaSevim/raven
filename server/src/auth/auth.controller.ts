@@ -14,6 +14,7 @@ import {
   CreateUserDto,
   SyncUserDto,
   UpdateUserDto,
+  SubmitVerificationDto,
 } from './dto/auth.dto';
 
 @Controller('auth')
@@ -98,6 +99,15 @@ export class AuthController {
     return user;
   }
 
-  
+
+  /**
+   * Submit identity document for review
+   * POST /auth/verification
+   */
+  @Post('verification')
+  @UseGuards(FirebaseAuthGuard)
+  async submitVerification(@Req() req: any, @Body() dto: SubmitVerificationDto) {
+    return this.authService.submitVerification(req.user.uid, dto.passport);
+  }
 }
 

@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Modal, View, Text, TextInput, FlatList, TouchableOpacity, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { Search, X, ChevronLeft, ChevronRight, Check } from 'lucide-react-native';
 import { colors, typography, spacing, borderRadius } from '../../theme';
+import BottomModal from './BottomModal';
 import { COUNTRIES, citiesOf, filterByQuery, Place } from '../../data/places';
 
 interface PlaceSheetProps {
@@ -44,11 +45,7 @@ export default function PlaceSheet({ visible, title, onClose, onSelect, allowCle
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.overlay} onPress={onClose} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={styles.sheet}>
-          <View style={styles.grabber} />
+    <BottomModal visible={visible} onClose={onClose} sheetStyle={styles.sheet}>
           <View style={styles.header}>
             {country ? (
               <TouchableOpacity onPress={() => { setCountry(null); setQuery(''); }} hitSlop={10} style={styles.back}>
@@ -105,24 +102,12 @@ export default function PlaceSheet({ visible, title, onClose, onSelect, allowCle
             }
             ListEmptyComponent={<Text style={styles.empty}>No match for “{query}”</Text>}
           />
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </BottomModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.lg,
-    height: '75%',
-  },
-  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: spacing.sm },
+  sheet: { height: '75%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.md },
   back: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize.xl, color: colors.textPrimary },

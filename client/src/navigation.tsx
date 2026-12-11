@@ -23,8 +23,7 @@ import PublicProfileScreen from "./screens/PublicProfileScreen";
 import ActivitiesScreen from "./screens/ActivitiesScreen";
 import ActivityDetailScreen from "./screens/ActivityDetailScreen";
 import NetworkDiagnosticsScreen from "./screens/NetworkDiagnosticsScreen";
-import AccountStatusScreen from "./screens/AccountStatusScreen";
-import UploadPassportScreen from "./screens/UploadPassportScreen";
+import VerifyIdentityScreen from "./screens/VerifyIdentityScreen";
 import {
   SignInScreen,
   SignUpStep1Screen,
@@ -94,8 +93,7 @@ export type RootStackParamList = {
   About: undefined;
   PrivacyPolicy: undefined;
   HelpSupport: undefined;
-  AccountStatus: undefined;
-  UploadPassport: undefined;
+  VerifyIdentity: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -216,8 +214,7 @@ export default function Navigation() {
             <Stack.Screen name="Activities" component={ActivitiesScreen} />
             <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
             <Stack.Screen name="NetworkDiagnostics" component={NetworkDiagnosticsScreen} />
-            <Stack.Screen name="AccountStatus" component={AccountStatusScreen} />
-            <Stack.Screen name="UploadPassport" component={UploadPassportScreen} />
+            <Stack.Screen name="VerifyIdentity" component={VerifyIdentityScreen} />
             <Stack.Screen name="About" component={AboutScreen} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />

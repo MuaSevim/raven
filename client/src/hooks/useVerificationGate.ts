@@ -29,10 +29,10 @@ export function useVerificationGate() {
     Alert.alert(
       'Verify your account first',
       COPY[status] ?? COPY.default,
-      canFix && status !== 'pending'
+      canFix
         ? [
             { text: 'Not now', style: 'cancel' },
-            { text: 'Verify now', onPress: () => navigation.navigate('AccountStatus') },
+            { text: status === 'pending' ? 'See status' : 'Verify now', onPress: () => navigation.navigate('VerifyIdentity') },
           ]
         : [{ text: 'OK' }],
     );

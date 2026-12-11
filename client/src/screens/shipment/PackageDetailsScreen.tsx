@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Image } from 'react-native';
+import { View, Text, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Upload, Camera, X, Package } from 'lucide-react-native';
+import { Package } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
-import * as ImagePicker from 'expo-image-picker';
 import { StepHeader, BottomButton } from '../../components/shipment/StepComponents';
 import { useShipmentStore } from '../../store/useShipmentStore';
 import { colors, spacing } from '../../theme';
 import { styles } from './PackageDetailsScreen.styles';
 
-import { ChipGroup } from '../../components/ui';
-import { Alert } from '../../components/ui/Dialog';
-import { toLocalJpeg } from '../../utils/image';
+import { ChipGroup, PhotoInput } from '../../components/ui';
+
 type WeightUnit = 'kg' | 'lb' | 'g';
 
 const QUICK_WEIGHTS: Record<WeightUnit, number[]> = {
@@ -51,70 +49,6 @@ export default function PackageDetailsScreen() {
     const parts = sanitized.split('.');
     if (parts.length > 2) return;
     setWeight(sanitized);
-  };
-
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please grant camera roll permissions to upload images.');
-      return;
-    }
-
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.4, // Pre-compress at pick time; storage.ts compresses again
-      });
-
-      if (!result.canceled && result.assets[0]) {
-        setImageUri(await toLocalJpeg(result.assets[0].uri));
-      }
-    } catch (error) {
-      console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to pick image. Please try again.');
-    }
-  };
-
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please grant camera permissions to take photos.');
-      return;
-    }
-
-    try {
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.4, // Pre-compress at capture time; storage.ts compresses again
-      });
-
-      if (!result.canceled && result.assets[0]) {
-        setImageUri(await toLocalJpeg(result.assets[0].uri));
-      }
-    } catch (error) {
-      console.error('Error taking photo:', error);
-      Alert.alert('Error', 'Failed to open camera. Please try again.');
-    }
-  };
-
-  const showImageOptions = () => {
-    // Use Alert.alert on all platforms - it works reliably
-    Alert.alert(
-      'Add Package Photo',
-      'Choose how you want to add the photo',
-      [
-        { text: 'Take Photo', onPress: () => setTimeout(takePhoto, 100) },
-        { text: 'Choose from Library', onPress: () => setTimeout(pickImage, 100) },
-        { text: 'Cancel', style: 'cancel' },
-      ]
-    );
-  };
-
-  const removeImage = () => {
-    setImageUri(null);
   };
 
   const handleNext = () => {
@@ -208,28 +142,7 @@ export default function PackageDetailsScreen() {
         <Text style={styles.label}>Package Photo</Text>
         <Text style={styles.labelHint}>Required - helps travelers identify your package</Text>
 
-        {imageUri ? (
-          <View style={styles.imagePreviewContainer}>
-            <Image key={imageUri} source={{ uri: imageUri }} style={styles.imagePreview} resizeMode="cover" />
-            <TouchableOpacity style={styles.removeImageBtn} onPress={removeImage}>
-              <X size={20} color={colors.textInverse} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.changeImageBtn} onPress={showImageOptions}>
-              <Camera size={16} color={colors.textPrimary} />
-              <Text style={styles.changeImageText}>Change</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TouchableOpacity style={styles.uploadContainer} onPress={showImageOptions}>
-            <View style={styles.uploadIconContainer}>
-              <Upload size={28} color={colors.textPrimary} strokeWidth={1.5} />
-            </View>
-            <Text style={styles.uploadTitle}>Upload Photo</Text>
-            <Text style={styles.uploadSubtitle}>
-              Take a photo or choose from your gallery
-            </Text>
-          </TouchableOpacity>
-        )}
+        <PhotoInput uri={imageUri} onChange={setImageUri} title="Add package photo" />
       </ScrollView>
 
       <BottomButton
