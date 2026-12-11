@@ -15,3 +15,4 @@ export { default as Sheet } from './Sheet';
 export { default as FilterPill } from './FilterPill';
 export { default as BottomModal } from './BottomModal';
 export { default as PhotoInput } from './PhotoInput';
+export { default as ResultView } from './ResultView';

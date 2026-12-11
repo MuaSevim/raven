@@ -233,7 +233,7 @@ export default function InboxScreen() {
           <MessageCircle size={64} color={colors.textTertiary} />
           <Text style={styles.emptyTitle}>No messages yet</Text>
           <Text style={styles.emptySubtext}>
-            Start a conversation by contacting a sender about their shipment
+            Chats with senders and travellers appear here once an offer is made.
           </Text>
         </View>
       ) : (

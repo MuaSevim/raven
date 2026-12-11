@@ -152,3 +152,9 @@ export class VerifyEmailDto {
   @IsString()
   code: string;
 }
+
+export class EmailCodeDto {
+  @IsString()
+  @MinLength(6)
+  code!: string;
+}

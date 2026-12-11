@@ -8,7 +8,7 @@ import {
     Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, BadgeCheck, Star, Package, Plane, MapPin } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, Package, Plane, MapPin } from 'lucide-react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
@@ -53,21 +53,6 @@ export default function PublicProfileScreen() {
             month: 'long',
             year: 'numeric',
         });
-    };
-
-    const renderStars = (rating: number) => {
-        const stars = [];
-        for (let i = 1; i <= 5; i++) {
-            stars.push(
-                <Star
-                    key={i}
-                    size={16}
-                    color={i <= rating ? colors.warning : colors.border}
-                    fill={i <= rating ? colors.warning : 'transparent'}
-                />
-            );
-        }
-        return stars;
     };
 
     if (loading) {
@@ -157,54 +142,6 @@ export default function PublicProfileScreen() {
                         <Text style={styles.statNumber}>{profile.stats?.deliveriesCompleted || 0}</Text>
                         <Text style={styles.statLabel}>Deliveries Made</Text>
                     </View>
-
-                    <View style={styles.statCard}>
-                        <Star size={24} color={colors.warning} fill={colors.warning} />
-                        <Text style={styles.statNumber}>
-                            {(profile.stats?.averageRating || 0) > 0 ? profile.stats?.averageRating?.toFixed(1) : '—'}
-                        </Text>
-                        <Text style={styles.statLabel}>Rating</Text>
-                    </View>
-                </View>
-
-                {/* Reviews */}
-                <View style={styles.reviewsSection}>
-                    <Text style={styles.sectionTitle}>
-                        Reviews ({profile.stats?.totalReviews || 0})
-                    </Text>
-
-                    {!(profile.reviews?.length) ? (
-                        <View style={styles.emptyReviews}>
-                            <Text style={styles.emptyText}>No reviews yet</Text>
-                        </View>
-                    ) : (
-                        profile.reviews.map((review) => {
-                            const reviewerName = `${review.reviewer.firstName || ''} ${review.reviewer.lastName || ''}`.trim() || 'Anonymous';
-                            return (
-                                <View key={review.id} style={styles.reviewCard}>
-                                    <View style={styles.reviewHeader}>
-                                        <View style={styles.reviewerInfo}>
-                                            {review.reviewer.avatar ? (
-                                                <Image source={{ uri: review.reviewer.avatar }} style={styles.reviewerAvatar} />
-                                            ) : (
-                                                <View style={styles.reviewerAvatarPlaceholder}>
-                                                    <Text style={styles.reviewerAvatarText}>
-                                                        {reviewerName.charAt(0).toUpperCase()}
-                                                    </Text>
-                                                </View>
-                                            )}
-                                            <Text style={styles.reviewerName}>{reviewerName}</Text>
-                                        </View>
-                                        <View style={styles.ratingRow}>{renderStars(review.rating)}</View>
-                                    </View>
-                                    {review.comment && (
-                                        <Text style={styles.reviewComment}>{review.comment}</Text>
-                                    )}
-                                    <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
-                                </View>
-                            );
-                        })
-                    )}
                 </View>
             </ScrollView>
         </SafeAreaView>

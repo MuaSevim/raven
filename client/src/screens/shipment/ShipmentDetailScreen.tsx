@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ComponentRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Keyboard } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, BadgeCheck, Package, Calendar, MessageCircle, Scale } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -46,10 +46,7 @@ export default function ShipmentDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [userOffer, setUserOffer] = useState<UserOffer | null>(null);
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const requireVerified = useVerificationGate();
-
-  // Animated values for smooth offer modal transition
 
   useEffect(() => {
     if (shipmentId) {
@@ -57,15 +54,6 @@ export default function ShipmentDetailScreen() {
       fetchUserOffer();
     }
   }, [shipmentId]);
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   const fetchShipment = async () => {
     if (!shipmentId || !user) return setLoading(false);
@@ -136,6 +124,7 @@ export default function ShipmentDetailScreen() {
   const handleGoToChat = () => {
     if (!shipment || !userOffer) return;
     navigation.navigate('Chat', {
+      conversationId: userOffer.conversationId,
       shipmentId: shipment.id,
       recipientId: shipment.sender?.id,
     });
@@ -228,7 +217,8 @@ export default function ShipmentDetailScreen() {
         </View>
         <View style={styles.errorContainer}>
           <Package size={48} color={colors.textTertiary} />
-          <Text style={styles.errorText}>Shipment not found</Text>
+          <Text style={styles.errorText}>We could not load this delivery</Text>
+          <Button title="Try again" variant="outline" onPress={() => { setLoading(true); fetchShipment(); }} />
         </View>
       </SafeAreaView>
     );
@@ -336,18 +326,20 @@ export default function ShipmentDetailScreen() {
           )}
         </View>
 
-        {/* Your Earnings */}
-        <View style={styles.earningsCard}>
-          <Text style={styles.earningsTitle}>Your Earnings</Text>
+        {/* What the courier earns: only relevant to someone who could carry it */}
+        {!isMySender && (
+          <View style={styles.earningsCard}>
+            <Text style={styles.earningsTitle}>You would earn</Text>
 
-          <View style={styles.earningsMainRow}>
-            <Text style={styles.earningsAmount}>{currencySymbol}{shipment.price}</Text>
+            <View style={styles.earningsMainRow}>
+              <Text style={styles.earningsAmount}>{currencySymbol}{shipment.price}</Text>
+            </View>
+
+            <View style={styles.earningsDivider} />
+
+            <Text style={styles.breakdownLabel}>Paid directly by the sender. Raven takes no fee.</Text>
           </View>
-
-          <View style={styles.earningsDivider} />
-
-          <Text style={styles.breakdownLabel}>Paid directly by the sender. Raven takes no fee.</Text>
-        </View>
+        )}
 
         {/* Posted By */}
         <View style={styles.card}>

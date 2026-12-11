@@ -90,7 +90,7 @@ export default function SettingsTab() {
           <SettingsItem
             label="Identity verification"
             icon={<ShieldCheck size={20} color={colors.textPrimary} />}
-            right={<StatusChip status={verificationStatus ?? 'unverified'} />}
+            right={verificationStatus ? <StatusChip status={verificationStatus} /> : undefined}
             onPress={() => navigation.navigate('VerifyIdentity')}
             showBorder={false}
           />

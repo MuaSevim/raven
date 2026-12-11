@@ -207,6 +207,11 @@ export const api = {
         body: JSON.stringify(data),
       }),
 
+    sendEmailCode: () => apiRequest<{ sent: boolean }>('/auth/email-code', { method: 'POST' }),
+
+    verifyEmailCode: (code: string) =>
+      apiRequest<{ verified: boolean }>('/auth/email-code/verify', { method: 'POST', body: JSON.stringify({ code }) }),
+
     submitVerification: (passport: string) =>
       apiRequest<User>('/auth/verification', { method: 'POST', body: JSON.stringify({ passport }) }),
 
@@ -303,6 +308,13 @@ export const api = {
         }
       );
     },
+
+    cancel: (shipmentId: string) =>
+      apiRequest<Shipment>(`/shipments/${shipmentId}/status`, { method: 'PATCH', body: JSON.stringify({ status: 'CANCELLED' }) }).then((r) => {
+        invalidateCache('shipments:');
+        invalidateCache('conversations:');
+        return r;
+      }),
 
     confirmHandover: (shipmentId: string) =>
       apiRequest<{ message: string; shipment: Shipment }>(

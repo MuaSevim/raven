@@ -1,343 +1,98 @@
-import { statusTone } from '../theme/status';
-import { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { useCallback } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Package, MapPin, ArrowRight, Clock, CheckCircle, MessageCircle } from 'lucide-react-native';
+import { ArrowLeft, Package } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { colors, typography, spacing, borderRadius } from '../theme';
+import { colors, typography, spacing } from '../theme';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
-import type {Shipment, PaymentTransaction} from '../types/api';
+import { peekCached } from '../utils/cache';
+import type { Shipment } from '../types/api';
 import { getCurrencySymbol } from '../utils/format';
-import Loader from '../components/ui/Loader';
-interface ActivityItem {
-    id: string;
-    type: 'shipment' | 'offer' | 'transaction';
-    title: string;
-    status: string;
-    price: number;
-    currency: string;
-    origin: string;
-    destination: string;
-    date: string;
-    meta?: Record<string, unknown>;
-}
+import { mergeActivity, type Mine } from '../utils/activity';
+import { useCachedLoad } from '../hooks/useCachedLoad';
+import { ActivityItem } from '../components/home';
+import { Loader } from '../components/ui';
 
+/** Everything I posted or carry, including finished and cancelled. Same source as Home's "Your activity". */
 export default function ActivitiesScreen() {
-    const navigation = useNavigation<any>();
-    const { user } = useAuthStore();
-    const [activities, setActivities] = useState<ActivityItem[]>([]);
-    const [loading, setLoading] = useState(true);
+  const navigation = useNavigation<any>();
+  const { user } = useAuthStore();
 
-    useFocusEffect(
-        useCallback(() => {
-            const fetchActivities = async () => {
-                if (!user) return;
+  const activity = useCachedLoad<Mine[]>(
+    () => {
+      const sent = peekCached<{ data?: Shipment[] }>('shipments:my:sent');
+      const carrying = peekCached<{ data?: Shipment[] }>('shipments:my:delivering');
+      if (!sent && !carrying) return undefined;
+      return mergeActivity(sent?.data ?? [], carrying?.data ?? []);
+    },
+    async () => {
+      const [sent, carrying] = await Promise.all([api.shipments.getMyShipments(), api.shipments.getMyDeliveries()]);
+      return mergeActivity(sent.data ?? [], carrying.data ?? []);
+    },
+    [user?.uid],
+  );
 
-                try {
-                    // Fetch all data sources
-                    const [shipmentsRes, transactionsRes] = await Promise.all([
-                        api.shipments.getMyShipments(),
-                        api.payments.getTransactions(),
-                    ]);
+  useFocusEffect(
+    useCallback(() => {
+      activity.reload();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
 
-                    const allActivities: ActivityItem[] = [];
+  const items = activity.data ?? [];
 
-                    // Process my shipments
-                    const shipments = shipmentsRes.data || [];
-                    shipments.forEach((s: Shipment) => {
-                        allActivities.push({
-                            id: s.id,
-                            type: 'shipment',
-                            title: s.description || s.content || 'Shipment',
-                            status: s.status,
-                            price: s.price,
-                            currency: s.currency,
-                            origin: s.originCity || s.departure?.location || '',
-                            destination: s.destCity || s.destination?.location || '',
-                            date: s.createdAt,
-                            meta: { offersCount: 0 },
-                        });
-                    });
-
-                    // Process transactions
-                    const transactions = transactionsRes.data || [];
-                    transactions.forEach((t: PaymentTransaction) => {
-                        allActivities.push({
-                            id: t.id,
-                            type: 'transaction',
-                            title: 'Delivery',
-                            status: t.status,
-                            price: t.amount,
-                            currency: t.currency,
-                            origin: '',
-                            destination: '',
-                            date: t.createdAt,
-                            meta: { shipmentId: t.shipmentId },
-                        });
-                    });
-
-                    // Sort by date
-                    allActivities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-                    setActivities(allActivities);
-                } catch (err: Error | unknown) {
-                    console.error('Error fetching activities:', err);
-                } finally {
-                    setLoading(false);
-                }
-            };
-
-            fetchActivities();
-        }, [user])
-    );
-
-    const getStatusColor = (status: string) => statusTone(status).fg;
-
-    const getStatusLabel = (item: ActivityItem) => {
-        if (item.type === 'shipment' && item.status === 'OPEN') {
-            return `${item.meta?.offersCount || 0} Offers`;
-        }
-        if (item.type === 'offer') {
-            return item.status === 'PENDING' ? 'Offer Made' : item.status;
-        }
-        return item.status.replace('_', ' ');
-    };
-
-    const getTypeIcon = (type: string) => {
-        switch (type) {
-            case 'offer': return <MessageCircle size={16} color={colors.textSecondary} />;
-            case 'transaction': return <CheckCircle size={16} color={colors.textSecondary} />;
-            default: return <Package size={16} color={colors.textSecondary} />;
-        }
-    };
-
-    const handleItemPress = (item: ActivityItem) => {
-        if (item.type === 'shipment') {
-            if (item.status === 'OPEN') {
-                navigation.navigate('ShipmentDetail', { shipmentId: item.id });
-            } else {
-                navigation.navigate('ActivityDetail', { shipmentId: item.id });
-            }
-        } else if (item.type === 'offer' && item.meta?.shipmentId) {
-            // For pending offers, go to shipment detail which shows "You made an offer"
-            if (item.status === 'PENDING') {
-                navigation.navigate('ShipmentDetail', { shipmentId: item.meta.shipmentId });
-            } else {
-                // For accepted/rejected offers, go to activity detail or chat
-                navigation.navigate('Chat', {
-                    shipmentId: item.meta.shipmentId,
-                    recipientId: item.meta.ownerId,
-                });
-            }
-        } else if (item.type === 'transaction' && item.meta?.shipmentId) {
-            navigation.navigate('ActivityDetail', { shipmentId: item.meta.shipmentId });
-        }
-    };
-
-    const renderItem = ({ item }: { item: ActivityItem }) => (
-        <TouchableOpacity
-            style={styles.activityCard}
-            onPress={() => handleItemPress(item)}
-            activeOpacity={0.8}
-        >
-            <View style={styles.cardHeader}>
-                <View style={styles.typeContainer}>
-                    {getTypeIcon(item.type)}
-                    <Text style={styles.typeLabel}>
-                        {item.type === 'shipment' ? 'Your Shipment' :
-                            item.type === 'offer' ? 'Your Offer' : 'Delivery'}
-                    </Text>
-                </View>
-                <View style={[styles.statusBadge, { backgroundColor: statusTone(item.status).bg }]}>
-                    <Clock size={10} color={getStatusColor(item.status)} />
-                    <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
-                        {getStatusLabel(item)}
-                    </Text>
-                </View>
-            </View>
-
-            <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-
-            <View style={styles.routeRow}>
-                <View style={styles.location}>
-                    <MapPin size={12} color={colors.textTertiary} />
-                    <Text style={styles.cityText}>{item.origin}</Text>
-                </View>
-                <ArrowRight size={14} color={colors.textTertiary} />
-                <View style={styles.location}>
-                    <MapPin size={12} color={colors.textTertiary} />
-                    <Text style={styles.cityText}>{item.destination}</Text>
-                </View>
-            </View>
-
-            <View style={styles.cardFooter}>
-                <Text style={styles.price}>
-                    {getCurrencySymbol(item.currency)}{item.price}
-                </Text>
-                <Text style={styles.date}>
-                    {new Date(item.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                </Text>
-            </View>
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
+          <ArrowLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
-    );
+        <Text style={styles.title}>Your activity</Text>
+      </View>
 
-    return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <ArrowLeft size={24} color={colors.textPrimary} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>All Activities</Text>
-                <View style={{ width: 40 }} />
+      {activity.loading ? (
+        <View style={styles.center}>
+          <Loader size="large" />
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(i) => i.id}
+          contentContainerStyle={styles.list}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          refreshControl={<RefreshControl refreshing={activity.refreshing} onRefresh={activity.refresh} tintColor={colors.textPrimary} />}
+          renderItem={({ item: { shipment: s, mine } }) => (
+            <ActivityItem
+              origin={s.originCity ?? ''}
+              destination={s.destCity ?? ''}
+              status={s.status}
+              price={`${getCurrencySymbol(s.currency)}${s.price}`}
+              ownerName={mine ? 'Your delivery' : `${s.sender?.firstName ?? ''} ${s.sender?.lastName ?? ''}`.trim()}
+              onPress={() => navigation.navigate('ActivityDetail', { shipmentId: s.id })}
+            />
+          )}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Package size={40} color={colors.textTertiary} strokeWidth={1.25} />
+              <Text style={styles.emptyTitle}>Nothing here yet</Text>
+              <Text style={styles.emptyText}>Packages you post or carry will show up here.</Text>
             </View>
-
-            {loading ? (
-                <View style={styles.loadingContainer}>
-                    <Loader size="large" color={colors.textPrimary} />
-                </View>
-            ) : activities.length === 0 ? (
-                <View style={styles.emptyContainer}>
-                    <Package size={48} color={colors.textTertiary} strokeWidth={1} />
-                    <Text style={styles.emptyTitle}>No activities yet</Text>
-                    <Text style={styles.emptySubtitle}>
-                        Your shipments, offers, and deliveries will appear here
-                    </Text>
-                </View>
-            ) : (
-                <FlatList
-                    data={activities}
-                    keyExtractor={(item) => `${item.type}-${item.id}`}
-                    renderItem={renderItem}
-                    contentContainerStyle={styles.listContent}
-                    showsVerticalScrollIndicator={false}
-                />
-            )}
-        </SafeAreaView>
-    );
+          }
+        />
+      )}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.background,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.md,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    headerTitle: {
-        fontFamily: typography.fontFamily.semiBold,
-        fontSize: typography.fontSize.lg,
-        color: colors.textPrimary,
-    },
-    loadingContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    emptyContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: spacing.xl,
-    },
-    emptyTitle: {
-        fontFamily: typography.fontFamily.semiBold,
-        fontSize: typography.fontSize.lg,
-        color: colors.textPrimary,
-        marginTop: spacing.md,
-    },
-    emptySubtitle: {
-        fontFamily: typography.fontFamily.regular,
-        fontSize: typography.fontSize.sm,
-        color: colors.textSecondary,
-        textAlign: 'center',
-        marginTop: spacing.xs,
-    },
-    listContent: {
-        padding: spacing.md,
-        paddingBottom: spacing.xl * 2,
-    },
-    activityCard: {
-        backgroundColor: colors.backgroundSecondary,
-        borderRadius: borderRadius.lg,
-        padding: spacing.md,
-        marginBottom: spacing.sm,
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: spacing.sm,
-    },
-    typeContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-    },
-    typeLabel: {
-        fontFamily: typography.fontFamily.medium,
-        fontSize: typography.fontSize.xs,
-        color: colors.textSecondary,
-    },
-    statusBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 4,
-        borderRadius: borderRadius.full,
-    },
-    statusText: {
-        fontFamily: typography.fontFamily.medium,
-        fontSize: 10,
-    },
-    title: {
-        fontFamily: typography.fontFamily.semiBold,
-        fontSize: typography.fontSize.base,
-        color: colors.textPrimary,
-        marginBottom: spacing.sm,
-    },
-    routeRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        marginBottom: spacing.sm,
-    },
-    location: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-    },
-    cityText: {
-        fontFamily: typography.fontFamily.regular,
-        fontSize: typography.fontSize.sm,
-        color: colors.textSecondary,
-    },
-    cardFooter: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    price: {
-        fontFamily: typography.fontFamily.bold,
-        fontSize: typography.fontSize.base,
-        color: colors.textPrimary,
-    },
-    date: {
-        fontFamily: typography.fontFamily.regular,
-        fontSize: typography.fontSize.xs,
-        color: colors.textTertiary,
-    },
+  container: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  back: { width: 40, height: 40, justifyContent: 'center' },
+  title: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['2xl'], color: colors.textPrimary },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl * 2, flexGrow: 1 },
+  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl * 3 },
+  emptyTitle: { fontFamily: typography.fontFamily.semiBold, fontSize: typography.fontSize.lg, color: colors.textPrimary },
+  emptyText: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary },
 });

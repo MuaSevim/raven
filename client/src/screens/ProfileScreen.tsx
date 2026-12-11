@@ -9,12 +9,11 @@ import { colors } from "../theme";
 import { api } from "../utils/api";
 import { invalidateCache } from "../utils/cache";
 import { PHONE_COUNTRIES, PhoneCountry } from "../services/locationApi";
-import { updateEmail, sendEmailVerification } from "firebase/auth";
+import { updateEmail } from "firebase/auth";
 import { normalizeText } from "../utils/text";
 import { toLocalJpeg } from "../utils/image";
 import { uploadAvatarImage } from "../services/storage";
 import type { AuthMeResponse } from "../types/api";
-import { actionCodeSettings } from "../services/actionCodeSettings";
 import { styles } from './ProfileScreen.styles';
 import Loader from '../components/ui/Loader';
 
@@ -169,7 +168,6 @@ export default function ProfileScreen() {
       if (email !== originalEmail) {
         try {
           await updateEmail(user, email);
-          await sendEmailVerification(user, actionCodeSettings);
           emailChanged = true;
         } catch (emailError: any) {
           if (emailError?.code === "auth/requires-recent-login") {
@@ -211,6 +209,12 @@ export default function ProfileScreen() {
       setOriginalPhoneCode(phoneCode);
       setOriginalAvatar(avatarUrl || null);
       setAvatar(avatarUrl || null);
+
+      if (emailChanged) {
+        // A new address must be confirmed with a code before using the app again
+        useAuthStore.getState().setEmailVerified(false);
+        return;
+      }
 
       // Show success — stay on current screen (no navigation)
       Alert.alert("Success", "Profile updated successfully");
@@ -479,7 +483,7 @@ export default function ProfileScreen() {
             style={styles.actionButton}
             onPress={() => navigation.navigate("Earnings")}
           >
-            <Text style={styles.actionButtonText}>Statistics</Text>
+            <Text style={styles.actionButtonText}>Earnings</Text>
             <ChevronRight size={20} color={colors.textSecondary} />
           </TouchableOpacity>
           <TouchableOpacity

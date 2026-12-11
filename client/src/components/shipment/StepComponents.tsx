@@ -51,12 +51,13 @@ interface BottomButtonProps {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  loading?: boolean;
 }
 
-export function BottomButton({ label, onPress, disabled }: BottomButtonProps) {
+export function BottomButton({ label, onPress, disabled, loading }: BottomButtonProps) {
   return (
     <View style={styles.bottomContainer}>
-      <Button title={label} onPress={onPress} disabled={disabled} />
+      <Button title={label} onPress={onPress} disabled={disabled} loading={loading} />
     </View>
   );
 }

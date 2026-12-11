@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../services/firebaseConfig';
 import { Input, Button, Header, ProgressIndicator, PlaceSheet, LoadingOverlay } from '../../components/ui';
 import { MapPin, ChevronDown } from 'lucide-react-native';
@@ -11,7 +11,6 @@ import type { Place } from '../../data/places';
 import { RootStackParamList } from '../../navigation';
 import { useSignupStore } from '../../store/useSignupStore';
 import { authApi } from '../../services/api';
-import { actionCodeSettings } from '../../services/actionCodeSettings';
 import { getApiErrorMessage } from '../../utils/apiError';
 
 type Props = { navigation: NativeStackNavigationProp<RootStackParamList, 'SignUpStep2'> };
@@ -74,8 +73,7 @@ export default function SignUpStep2Screen({ navigation }: Props) {
         city: place?.city || undefined,
       });
       // Signing in flips the navigator into the app; no manual navigation.
-      const cred = await signInWithEmailAndPassword(auth, data.email, data.password);
-      sendEmailVerification(cred.user, actionCodeSettings).catch(() => {});
+      await signInWithEmailAndPassword(auth, data.email, data.password);
       reset();
     } catch (err: any) {
       setSubmitError(getApiErrorMessage(err));

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useExitWarning } from '../../hooks/useExitWarning';
-import { View, Text, ScrollView, TouchableOpacity, Image, Animated } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MapPin, Plane, Package, Calendar, Banknote, User, Phone, Check, Edit3, ChevronRight } from "lucide-react-native";
+import { MapPin, Package, Calendar, Banknote, User, Phone, Edit3, ChevronRight } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
-import { StepHeader } from "../../components/shipment/StepComponents";
+import { StepHeader, BottomButton } from "../../components/shipment/StepComponents";
 import { useShipmentStore } from "../../store/useShipmentStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../utils/api";
@@ -12,7 +12,7 @@ import { uploadShipmentImage } from "../../services/storage";
 import { colors } from "../../theme";
 import { getCurrencySymbol } from '../../utils/format';
 import { styles } from './ReviewShipmentScreen.styles';
-import Loader from '../../components/ui/Loader';
+import LoadingOverlay from '../../components/ui/LoadingOverlay';
 import { Alert } from '../../components/ui/Dialog';
 const MONTHS = [
   "Jan",
@@ -66,7 +66,6 @@ export default function ReviewShipmentScreen() {
   const { user } = useAuthStore();
 
   const [loading, setLoading] = useState(false);
-  const [uploadProgress] = useState(new Animated.Value(0));
   // Sender contact comes from the profile, so there is nothing to type here
   const [contact, setContact] = useState({ name: "", phone: "", phoneCode: "" });
 
@@ -117,8 +116,8 @@ export default function ReviewShipmentScreen() {
     if (!draft.price || draft.price < 1) {
       validationErrors.push("price");
     }
-    if (!contact.name || !contact.phone) {
-      validationErrors.push("a name and phone number in your profile");
+    if (!contact.name) {
+      validationErrors.push("your name (Profile)");
     }
     if (validationErrors.length > 0) {
       Alert.alert(
@@ -130,8 +129,6 @@ export default function ReviewShipmentScreen() {
 
     setLoading(true);
 
-    uploadProgress.setValue(0);
-
     try {
       const shipmentId = `ship_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
@@ -139,7 +136,6 @@ export default function ReviewShipmentScreen() {
       if (!uploadedImageUrl && draft.packageImageUri) {
         uploadedImageUrl = await uploadShipmentImage(shipmentId, draft.packageImageUri);
       }
-      uploadProgress.setValue(100);
 
       const shipmentData = {
         id: shipmentId,
@@ -165,8 +161,8 @@ export default function ReviewShipmentScreen() {
 
         // Contact
         senderFullName: contact.name,
-        senderPhone: contact.phone,
-        senderPhoneCode: contact.phoneCode,
+        senderPhone: contact.phone || undefined,
+        senderPhoneCode: contact.phoneCode || undefined,
       };
 
       const createdShipment = await api.shipments.create(shipmentData);
@@ -182,7 +178,6 @@ export default function ReviewShipmentScreen() {
       );
     } finally {
       setLoading(false);
-      uploadProgress.setValue(0);
     }
   };
 
@@ -200,42 +195,9 @@ export default function ReviewShipmentScreen() {
     navigation.navigate(screen);
   };
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <View style={styles.loadingContent}>
-          <View style={styles.loadingAnimation}>
-            <Loader size="large" color={colors.textPrimary} />
-            <View style={styles.loadingCircle}>
-              <Plane size={32} color={colors.textPrimary} strokeWidth={1.5} />
-            </View>
-          </View>
-
-          <Text style={styles.loadingTitle}>Publishing your shipment...</Text>
-          <Text style={styles.loadingSubtitle}>
-            Your delivery request is being posted
-          </Text>
-
-          <View style={styles.progressContainer}>
-            <Animated.View
-              style={[
-                styles.progressBar,
-                {
-                  width: uploadProgress.interpolate({
-                    inputRange: [0, 100],
-                    outputRange: ["0%", "100%"],
-                  }),
-                },
-              ]}
-            />
-          </View>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <LoadingOverlay visible={loading} />
       <StepHeader
         title="Review & Publish"
         currentStep={5}
@@ -346,32 +308,22 @@ export default function ReviewShipmentScreen() {
         {/* Contact */}
         <ReviewSection
           icon={<User size={20} color={colors.textPrimary} strokeWidth={2} />}
-          title="Your Contact"
-          onEdit={() => navigation.navigate("Profile")}
+          title="Posted as"
         >
           <View style={styles.contactItem}>
             <User size={16} color={colors.textSecondary} />
-            <Text style={styles.contactText}>{contact.name || "Add your name in Profile"}</Text>
+            <Text style={styles.contactText}>{contact.name || "Your name"}</Text>
           </View>
-          <View style={styles.contactItem}>
-            <Phone size={16} color={colors.textSecondary} />
-            <Text style={styles.contactText}>
-              {contact.phone ? `${contact.phoneCode} ${contact.phone}` : "Add your phone in Profile"}
-            </Text>
-          </View>
+          {contact.phone ? (
+            <View style={styles.contactItem}>
+              <Phone size={16} color={colors.textSecondary} />
+              <Text style={styles.contactText}>{`${contact.phoneCode} ${contact.phone}`.trim()}</Text>
+            </View>
+          ) : null}
         </ReviewSection>
       </ScrollView>
 
-      <View style={styles.bottomContainer}>
-        <TouchableOpacity
-          style={styles.publishButton}
-          onPress={handlePublish}
-          activeOpacity={0.8}
-        >
-          <Check size={20} color={colors.textInverse} strokeWidth={2} />
-          <Text style={styles.publishButtonText}>Publish Shipment</Text>
-        </TouchableOpacity>
-      </View>
+      <BottomButton label="Publish shipment" onPress={handlePublish} loading={loading} />
     </SafeAreaView>
   );
 }

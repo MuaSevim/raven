@@ -15,6 +15,7 @@ import {
   SyncUserDto,
   UpdateUserDto,
   SubmitVerificationDto,
+  EmailCodeDto,
 } from './dto/auth.dto';
 
 @Controller('auth')
@@ -109,5 +110,24 @@ export class AuthController {
   async submitVerification(@Req() req: any, @Body() dto: SubmitVerificationDto) {
     return this.authService.submitVerification(req.user.uid, dto.passport);
   }
-}
 
+  /**
+   * Email a 6-digit confirmation code to the signed-in user
+   * POST /auth/email-code
+   */
+  @Post('email-code')
+  @UseGuards(FirebaseAuthGuard)
+  async sendEmailCode(@Req() req: any) {
+    return this.authService.sendEmailCode(req.user.uid);
+  }
+
+  /**
+   * Confirm the code and mark the email as verified
+   * POST /auth/email-code/verify
+   */
+  @Post('email-code/verify')
+  @UseGuards(FirebaseAuthGuard)
+  async verifyEmailCode(@Req() req: any, @Body() dto: EmailCodeDto) {
+    return this.authService.verifyEmailCode(req.user.uid, dto.code);
+  }
+}

@@ -72,10 +72,6 @@ export default function PackageDetailsScreen() {
     showExitAlert();
   };
 
-  const getUnitLabel = () => {
-    return WEIGHT_UNITS.find(u => u.value === weightUnit)?.label || 'kg';
-  };
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StepHeader

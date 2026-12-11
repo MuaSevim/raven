@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, BadgeCheck, Package, MessageCircle, Plane, Clock, HandHeart, CheckCircle, Lock, AlertTriangle, Ban, Calendar } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, Package, MessageCircle, Plane, Clock, HandHeart, CheckCircle, Ban, Calendar } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../store/useAuthStore';
 import { api } from '../utils/api';
@@ -9,11 +9,9 @@ import type { Shipment } from '../types/api';
 import { colors, spacing } from '../theme';
 import { getCurrencySymbol, formatDate } from '../utils/format';
 import { styles } from './ActivityDetailScreen.styles';
-import { useVerificationGate } from '../hooks/useVerificationGate';
 import Loader from '../components/ui/Loader';
 import { Button } from '../components/ui';
 import { Alert } from '../components/ui/Dialog';
-import Sheet from '../components/ui/Sheet';
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -50,12 +48,9 @@ export default function ActivityDetailScreen() {
 
   const [shipment, setShipment] = useState<ShipmentDetails | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showOfferModal, setShowOfferModal] = useState(false);
-  const [offerMessage, setOfferMessage] = useState("Hi! I'm traveling on this route and can deliver your package.");
-  const [submitting, setSubmitting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [confirmingHandover, setConfirmingHandover] = useState(false);
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
-  const requireVerified = useVerificationGate();
 
   useEffect(() => {
     if (shipmentId) fetchShipment();
@@ -71,24 +66,6 @@ export default function ActivityDetailScreen() {
       console.error('Error fetching shipment:', err);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleMakeOffer = async () => {
-    if (!shipment || !user) return;
-    const ok = await requireVerified();
-    if (!ok) return;
-    setSubmitting(true);
-
-    try {
-      await api.shipments.submitOffer(shipment.id, offerMessage.trim());
-      setShowOfferModal(false);
-      Alert.alert('Success', 'Your offer has been sent!');
-    } catch (err: Error | unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to send offer';
-      Alert.alert('Error', errorMessage);
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -149,17 +126,24 @@ export default function ActivityDetailScreen() {
   };
 
   const handleCancel = () => {
-    Alert.alert('Cancel Delivery', 'Are you sure you want to cancel this delivery?', [
-      { text: 'No', style: 'cancel' },
-      { text: 'Yes, Cancel', style: 'destructive', onPress: () => Alert.alert('Cancelled', 'Delivery has been cancelled') },
-    ]);
-  };
-
-  const handleReport = () => {
-    Alert.alert('Report Issue', 'What would you like to report?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Suspicious Activity', onPress: () => Alert.alert('Reported', 'Thank you for reporting') },
-      { text: 'Lost Package', onPress: () => Alert.alert('Reported', 'We will investigate') },
+    if (!shipment) return;
+    Alert.alert('Cancel this delivery?', 'It will be removed and any offers will be declined.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Cancel delivery',
+        style: 'destructive',
+        onPress: async () => {
+          setCancelling(true);
+          try {
+            const updated = await api.shipments.cancel(shipment.id);
+            setShipment({ ...shipment, ...updated });
+          } catch (err: Error | unknown) {
+            Alert.alert('Could not cancel', err instanceof Error ? err.message : 'Please try again.');
+          } finally {
+            setCancelling(false);
+          }
+        },
+      },
     ]);
   };
 
@@ -183,7 +167,7 @@ export default function ActivityDetailScreen() {
         </View>
         <View style={styles.errorContainer}>
           <Package size={48} color={colors.textTertiary} />
-          <Text style={styles.errorText}>Shipment not found</Text>
+          <Text style={styles.errorText}>We could not load this delivery</Text>
         </View>
       </SafeAreaView>
     );
@@ -283,30 +267,6 @@ export default function ActivityDetailScreen() {
             <Text style={styles.dateText}>
               {formatDate(shipment.dateStart || new Date().toISOString())} - {formatDate(shipment.dateEnd || new Date().toISOString())}
             </Text>
-          </View>
-        </View>
-
-        {/* Payment Progress */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Payment</Text>
-          <View style={styles.paymentRow}>
-            <View style={[styles.paymentDot, shipment.status !== 'DELIVERED' && styles.paymentDotActive]}>
-              <Lock size={12} color={shipment.status !== 'DELIVERED' ? colors.white : colors.textTertiary} />
-            </View>
-            <View style={styles.paymentInfo}>
-              <Text style={styles.paymentLabel}>Price agreed</Text>
-              <Text style={styles.paymentValue}>{currencySymbol}{shipment.price} — pay directly</Text>
-            </View>
-          </View>
-          <View style={[styles.paymentConnector, shipment.status === 'DELIVERED' && styles.paymentConnectorActive]} />
-          <View style={styles.paymentRow}>
-            <View style={[styles.paymentDot, shipment.status === 'DELIVERED' && styles.paymentDotActive]}>
-              <CheckCircle size={12} color={shipment.status === 'DELIVERED' ? colors.white : colors.textTertiary} />
-            </View>
-            <View style={styles.paymentInfo}>
-              <Text style={styles.paymentLabel}>{shipment.status === 'DELIVERED' ? 'Payment due ✓' : 'Payment after delivery'}</Text>
-              <Text style={styles.paymentValue}>Settle directly with your traveler</Text>
-            </View>
           </View>
         </View>
 
@@ -468,33 +428,19 @@ export default function ActivityDetailScreen() {
           </View>
         )}
 
-        {/* Action Buttons */}
-        {shipment.status === 'OPEN' && !isMySender && (
-          <Button title="Make Offer" onPress={() => setShowOfferModal(true)} style={{ marginTop: spacing.md }} />
-        )}
-
-        {/* Cancel & Report */}
-        {shipment.status !== 'DELIVERED' && shipment.status !== 'CANCELLED' && (
-          <View style={styles.actionButtons}>
-            <Button title="Cancel" variant="danger" size="md" fullWidth={false} style={{ flex: 1 }} icon={<Ban size={18} color={colors.error} />} onPress={handleCancel} />
-            <Button title="Report" variant="outline" size="md" fullWidth={false} style={{ flex: 1 }} icon={<AlertTriangle size={18} color={colors.textSecondary} />} onPress={handleReport} />
-          </View>
+        {isMySender && (shipment.status === 'OPEN' || shipment.status === 'MATCHED') && (
+          <Button
+            title="Cancel delivery"
+            variant="danger"
+            icon={<Ban size={18} color={colors.error} />}
+            loading={cancelling}
+            onPress={handleCancel}
+            style={{ marginTop: spacing.md }}
+          />
         )}
 
         <View style={styles.bottomPadding} />
       </ScrollView>
-
-      <Sheet visible={showOfferModal} title="Make an offer" onClose={() => setShowOfferModal(false)}>
-        <TextInput
-          style={styles.modalInput}
-          value={offerMessage}
-          onChangeText={setOfferMessage}
-          placeholder="Introduce yourself..."
-          placeholderTextColor={colors.textTertiary}
-          multiline
-        />
-        <Button title="Send offer" onPress={handleMakeOffer} loading={submitting} />
-      </Sheet>
     </SafeAreaView>
   );
 }

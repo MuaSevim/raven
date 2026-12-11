@@ -83,9 +83,10 @@ export default function DeliveryWindowScreen() {
       // Selected before start, make it new start
       setStartDate(selectedDate);
     } else if (selectedDate.toDateString() === startDate.toDateString()) {
-      // Same date clicked, reset
-      setStartDate(null);
-      setEndDate(null);
+      // Same day again: a one-day window
+      const endOfDay = new Date(selectedDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      setEndDate(endOfDay);
     } else {
       // Set end date to end of day to avoid filtering as expired
       const endOfDay = new Date(selectedDate);

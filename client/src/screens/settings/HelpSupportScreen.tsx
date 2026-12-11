@@ -27,7 +27,7 @@ const FAQ_DATA = [
     },
     {
         question: 'How do I become a verified traveler?',
-        answer: 'Go to your Profile, tap "Verify Account", and upload a clear photo of your government-issued ID. Verification typically takes a few minutes.',
+        answer: 'Open Settings, tap "Identity verification" and upload a clear photo of your passport. We review it and unlock posting and delivering once approved. You can follow the status on the same screen.',
     },
     {
         question: 'What can I send through Raven?',
@@ -35,11 +35,11 @@ const FAQ_DATA = [
     },
     {
         question: 'What if my package is lost or damaged?',
-        answer: 'Report the issue immediately through the app. Our support team will investigate and work with both parties to find a resolution. Because payment happens directly between users, any refund is arranged between the two of you.',
+        answer: 'Email us at info@rastos.com.tr right away with the delivery details. Our support team will investigate and work with both parties to find a resolution. Because payment happens directly between users, any refund is arranged between the two of you.',
     },
     {
         question: 'How do I cancel a delivery?',
-        answer: 'You can cancel before the package is handed to the traveler. Go to the delivery details and tap "Cancel". If already in transit, contact support.',
+        answer: 'You can cancel before the package is handed to the traveler. Open the delivery from "Your activity" on Home and tap "Cancel delivery". If it is already in transit, contact support.',
     },
     {
         question: 'Can I track my delivery?',

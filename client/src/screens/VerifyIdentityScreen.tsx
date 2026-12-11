@@ -11,21 +11,12 @@ import { getApiErrorMessage } from '../utils/apiError';
 import { uploadVerificationDocument } from '../services/storage';
 import { useAuthStore } from '../store/useAuthStore';
 import { useVerificationStore } from '../store/useVerificationStore';
-import { Button, Loader, PhotoInput } from '../components/ui';
+import { Button, Loader, PhotoInput, ResultView } from '../components/ui';
 import { Alert } from '../components/ui/Dialog';
 
-/** Big black badge + message: the one "result" look used for submitted / in review / verified. */
+/** Result states share the app-wide ResultView. */
 function Result({ icon, title, message, onDone }: { icon: ReactNode; title: string; message: string; onDone: () => void }) {
-  return (
-    <View style={styles.result}>
-      <View style={styles.badge}>{icon}</View>
-      <Text style={styles.resultTitle}>{title}</Text>
-      <Text style={styles.resultText}>{message}</Text>
-      <View style={styles.resultAction}>
-        <Button title="Done" onPress={onDone} />
-      </View>
-    </View>
-  );
+  return <ResultView icon={icon} title={title} message={message} actions={<Button title="Done" onPress={onDone} size="lg" />} />;
 }
 
 /**
@@ -163,9 +154,4 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, marginTop: -spacing.sm },
   tips: { gap: spacing.xs },
   tip: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.sm, color: colors.textSecondary },
-  result: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, gap: spacing.md },
-  badge: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.textPrimary, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  resultTitle: { fontFamily: typography.fontFamily.bold, fontSize: typography.fontSize['2xl'], color: colors.textPrimary, textAlign: 'center' },
-  resultText: { fontFamily: typography.fontFamily.regular, fontSize: typography.fontSize.base, color: colors.textSecondary, textAlign: 'center' },
-  resultAction: { alignSelf: 'stretch', marginTop: spacing.lg },
 });

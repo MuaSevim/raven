@@ -1,6 +1,7 @@
 import { Injectable, OnModuleInit, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { createHash, randomInt, timingSafeEqual } from 'crypto';
 import { initializeFirebase, getFirebaseAdmin } from './firebase-admin';
 import { CreateUserDto, SyncUserDto, UpdateUserDto } from './dto/auth.dto';
 
@@ -8,6 +9,72 @@ import { CreateUserDto, SyncUserDto, UpdateUserDto } from './dto/auth.dto';
 @Injectable()
 export class AuthService implements OnModuleInit {
   constructor(private prisma: PrismaService, private mail: MailService) { }
+
+  private readonly CODE_TTL_MS = 10 * 60 * 1000;
+  private readonly RESEND_AFTER_MS = 30 * 1000;
+  private readonly MAX_ATTEMPTS = 5;
+  /** Wrong guesses per email for the current code. In memory is enough: a restart only gives a fresh allowance. */
+  private readonly attempts = new Map<string, number>();
+
+  private hashCode(email: string, code: string) {
+    return createHash('sha256').update(`${email}:${code}`).digest('hex');
+  }
+
+  /** Emails a fresh 6-digit code to the signed-in user. Rate limited to one per 30 seconds. */
+  async sendEmailCode(uid: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: uid }, select: { email: true } });
+    if (!user) throw new BadRequestException('User not found');
+    const email = user.email.toLowerCase();
+
+    const latest = await this.prisma.verificationCode.findFirst({ where: { email }, orderBy: { createdAt: 'desc' } });
+    if (latest && Date.now() - latest.createdAt.getTime() < this.RESEND_AFTER_MS) {
+      const wait = Math.ceil((this.RESEND_AFTER_MS - (Date.now() - latest.createdAt.getTime())) / 1000);
+      throw new BadRequestException(`Please wait ${wait}s before asking for another code.`);
+    }
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await this.prisma.verificationCode.deleteMany({ where: { email } });
+    await this.prisma.verificationCode.create({
+      data: { email, code: this.hashCode(email, code), expiresAt: new Date(Date.now() + this.CODE_TTL_MS) },
+    });
+    this.attempts.delete(email);
+
+    const sent = await this.mail.verificationCode(email, code);
+    if (!sent) {
+      if (process.env.NODE_ENV !== 'production') console.log(`[dev] email code for ${email}: ${code}`);
+      else throw new BadRequestException('We could not send the email. Please try again in a moment.');
+    }
+    return { sent: true };
+  }
+
+  /** Checks the code and marks the Firebase account's email as verified. */
+  async verifyEmailCode(uid: string, code: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: uid }, select: { email: true } });
+    if (!user) throw new BadRequestException('User not found');
+    const email = user.email.toLowerCase();
+
+    const record = await this.prisma.verificationCode.findFirst({ where: { email }, orderBy: { createdAt: 'desc' } });
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException('This code has expired. Please request a new one.');
+    }
+    const tries = (this.attempts.get(email) ?? 0) + 1;
+    if (tries > this.MAX_ATTEMPTS) {
+      await this.prisma.verificationCode.deleteMany({ where: { email } });
+      this.attempts.delete(email);
+      throw new BadRequestException('Too many wrong attempts. Please request a new code.');
+    }
+    const given = Buffer.from(this.hashCode(email, code.trim()));
+    const stored = Buffer.from(record.code);
+    if (given.length !== stored.length || !timingSafeEqual(given, stored)) {
+      this.attempts.set(email, tries);
+      throw new BadRequestException('That code is not right. Please check it and try again.');
+    }
+
+    await this.prisma.verificationCode.deleteMany({ where: { email } });
+    this.attempts.delete(email);
+    await getFirebaseAdmin().auth().updateUser(uid, { emailVerified: true });
+    return { verified: true };
+  }
 
   private buildDateOfBirth(day?: number, month?: number, year?: number): Date | undefined {
     if (day == null || month == null || year == null) {

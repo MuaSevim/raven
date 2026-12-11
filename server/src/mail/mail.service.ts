@@ -16,19 +16,38 @@ export class MailService {
     return process.env.MAIL_FROM ?? 'Raven <noreply@send.rastos.com.tr>';
   }
 
+  /** Sends one email and reports whether Resend accepted it. Never throws. */
+  async sendAndWait(to: string | null | undefined, subject: string, bodyHtml: string): Promise<boolean> {
+    const key = process.env.RESEND_API_KEY;
+    if (!key || !to) return false;
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: this.from, to, subject, html: this.layout(subject, bodyHtml) }),
+      });
+      if (!res.ok) this.log.warn(`Resend rejected email "${subject}": ${res.status} ${await res.text()}`);
+      return res.ok;
+    } catch (err: any) {
+      this.log.warn(`Email "${subject}" failed: ${err?.message ?? err}`);
+      return false;
+    }
+  }
+
   /** Fire-and-forget. */
   send(to: string | null | undefined, subject: string, bodyHtml: string): void {
-    const key = process.env.RESEND_API_KEY;
-    if (!key || !to) return;
-    void fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: this.from, to, subject, html: this.layout(subject, bodyHtml) }),
-    })
-      .then(async (res) => {
-        if (!res.ok) this.log.warn(`Resend rejected email "${subject}": ${res.status} ${await res.text()}`);
-      })
-      .catch((err) => this.log.warn(`Email "${subject}" failed: ${err?.message ?? err}`));
+    void this.sendAndWait(to, subject, bodyHtml);
+  }
+
+  /** The 6-digit sign-up code. Awaited, because without it the user cannot continue. */
+  verificationCode(to: string, code: string): Promise<boolean> {
+    return this.sendAndWait(
+      to,
+      `${code} is your Raven code`,
+      `<p>Your Raven verification code is</p>
+       <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:16px 0">${escapeHtml(code)}</p>
+       <p>It expires in 10 minutes. If you did not create a Raven account, you can ignore this email.</p>`,
+    );
   }
 
   welcome(to: string, firstName?: string | null) {

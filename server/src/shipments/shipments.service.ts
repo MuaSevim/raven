@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateShipmentDto } from './dto/create-shipment.dto';
@@ -291,33 +291,32 @@ export class ShipmentsService {
     });
   }
 
+  /**
+   * The only manual status change is cancelling. Handover and delivery have their own
+   * two-sided confirmation endpoints, so a courier cannot mark a package delivered alone.
+   */
   async updateStatus(id: string, userId: string, status: string) {
     const nextStatus = this.normalizeShipmentStatus(status);
+    if (nextStatus !== ShipmentStatus.CANCELLED) {
+      throw new BadRequestException('Use the handover and delivery confirmations to move a delivery forward.');
+    }
 
-    const shipment = await this.prisma.shipment.findUnique({
-      where: { id },
-    });
-
+    const shipment = await this.prisma.shipment.findUnique({ where: { id } });
     if (!shipment) {
       throw new NotFoundException('Shipment not found');
     }
-
-    // Only sender can cancel, only courier can update to ON_WAY or DELIVERED
-    if (nextStatus === ShipmentStatus.CANCELLED && shipment.senderId !== userId) {
+    if (shipment.senderId !== userId) {
       throw new ForbiddenException('Only the sender can cancel this shipment');
     }
-
-    if (
-      (nextStatus === ShipmentStatus.ON_WAY || nextStatus === ShipmentStatus.DELIVERED) &&
-      shipment.courierId !== userId
-    ) {
-      throw new ForbiddenException('Only the assigned courier can update delivery status');
+    if (shipment.status !== ShipmentStatus.OPEN && shipment.status !== ShipmentStatus.MATCHED) {
+      throw new BadRequestException('This delivery can no longer be cancelled.');
     }
 
-    return this.prisma.shipment.update({
-      where: { id },
-      data: { status: nextStatus },
-    });
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.shipment.update({ where: { id }, data: { status: ShipmentStatus.CANCELLED } }),
+      this.prisma.shipmentOffer.updateMany({ where: { shipmentId: id, status: 'PENDING' }, data: { status: 'REJECTED' } }),
+    ]);
+    return updated;
   }
 
   // Offers

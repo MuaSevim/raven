@@ -10,19 +10,12 @@ import { peekCached } from '../../utils/cache';
 import type { Shipment } from '../../types/api';
 import { getCurrencySymbol } from '../../utils/format';
 import { ActivityItem } from '../../components/home';
+import { mergeActivity, type Mine } from '../../utils/activity';
 import { ShipmentCard } from '../../components/shipment/ShipmentCard';
 import { VerificationNotice } from '../../components/ui';
 import { useCachedLoad } from '../../hooks/useCachedLoad';
 import { useStartDelivery } from '../../hooks/useVerificationGate';
 import { useVerificationStore } from '../../store/useVerificationStore';
-
-const ACTIVE = new Set(['OPEN', 'MATCHED', 'HANDED_OVER', 'ON_WAY']);
-
-interface Mine {
-  id: string;
-  shipment: Shipment;
-  mine: boolean;
-}
 
 export default function HomeTab() {
   const navigation = useNavigation<any>();
@@ -44,11 +37,11 @@ export default function HomeTab() {
       const sent = peekCached<{ data?: Shipment[] }>('shipments:my:sent');
       const carrying = peekCached<{ data?: Shipment[] }>('shipments:my:delivering');
       if (!sent && !carrying) return undefined;
-      return merge(sent?.data ?? [], carrying?.data ?? []);
+      return mergeActivity(sent?.data ?? [], carrying?.data ?? [], true);
     },
     async () => {
       const [sent, carrying] = await Promise.all([api.shipments.getMyShipments(), api.shipments.getMyDeliveries()]);
-      return merge(sent.data ?? [], carrying.data ?? []);
+      return mergeActivity(sent.data ?? [], carrying.data ?? [], true);
     },
     [user?.uid],
   );
@@ -177,19 +170,6 @@ export default function HomeTab() {
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-function merge(sent: Shipment[], carrying: Shipment[]): Mine[] {
-  const seen = new Set<string>();
-  const out: Mine[] = [];
-  const add = (s: Shipment, mine: boolean) => {
-    if (seen.has(s.id) || !ACTIVE.has(s.status)) return;
-    seen.add(s.id);
-    out.push({ id: `${mine ? 'm' : 'c'}-${s.id}`, shipment: s, mine });
-  };
-  sent.forEach((s) => add(s, true));
-  carrying.forEach((s) => add(s, false));
-  return out.sort((a, b) => new Date(b.shipment.createdAt).getTime() - new Date(a.shipment.createdAt).getTime());
 }
 
 const styles = StyleSheet.create({

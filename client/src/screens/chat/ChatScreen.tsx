@@ -39,7 +39,6 @@ export default function ChatScreen() {
   } = useChatSession(params, user?.uid);
 
   const [messageInput, setMessageInput] = useState('');
-  const [sending, setSending] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   // Counter-offer state
@@ -349,15 +348,11 @@ export default function ChatScreen() {
               maxLength={1000}
             />
             <TouchableOpacity
-              style={[styles.sendButton, (!messageInput.trim() || sending) && styles.sendButtonDisabled]}
+              style={[styles.sendButton, !messageInput.trim() && styles.sendButtonDisabled]}
               onPress={handleSend}
-              disabled={!messageInput.trim() || sending}
+              disabled={!messageInput.trim()}
             >
-              {sending ? (
-                <Loader size="small" color={colors.textInverse} />
-              ) : (
-                <Send size={20} color={colors.textInverse} />
-              )}
+              <Send size={20} color={colors.textInverse} />
             </TouchableOpacity>
           </View>
         </View>

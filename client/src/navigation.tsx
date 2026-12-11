@@ -22,8 +22,8 @@ import EarningsScreen from "./screens/EarningsScreen";
 import PublicProfileScreen from "./screens/PublicProfileScreen";
 import ActivitiesScreen from "./screens/ActivitiesScreen";
 import ActivityDetailScreen from "./screens/ActivityDetailScreen";
-import NetworkDiagnosticsScreen from "./screens/NetworkDiagnosticsScreen";
 import VerifyIdentityScreen from "./screens/VerifyIdentityScreen";
+import VerifyEmailScreen from "./screens/auth/VerifyEmailScreen";
 import {
   SignInScreen,
   SignUpStep1Screen,
@@ -89,11 +89,11 @@ export type RootStackParamList = {
   Earnings: undefined;
   PublicProfile: { userId: string };
   Activities: undefined;
-  NetworkDiagnostics: undefined;
   About: undefined;
   PrivacyPolicy: undefined;
   HelpSupport: undefined;
   VerifyIdentity: undefined;
+  VerifyEmail: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -108,7 +108,7 @@ const appTheme = {
 SplashScreen.preventAutoHideAsync();
 
 export default function Navigation() {
-  const { user, loading } = useAuthStore();
+  const { user, loading, emailVerified } = useAuthStore();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const pendingUrlRef = useRef<string | null>(null);
 
@@ -191,7 +191,10 @@ export default function Navigation() {
           gestureEnabled: true,
         }}
       >
-        {hasUser ? (
+        {hasUser && !emailVerified ? (
+          // Signed in but the email is not confirmed yet: only the code screen
+          <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
+        ) : hasUser ? (
           // Authenticated Stack
           <>
             <Stack.Screen name="MainTabs" component={MainTabNavigator} />
@@ -213,7 +216,6 @@ export default function Navigation() {
             <Stack.Screen name="PublicProfile" component={PublicProfileScreen} />
             <Stack.Screen name="Activities" component={ActivitiesScreen} />
             <Stack.Screen name="ActivityDetail" component={ActivityDetailScreen} />
-            <Stack.Screen name="NetworkDiagnostics" component={NetworkDiagnosticsScreen} />
             <Stack.Screen name="VerifyIdentity" component={VerifyIdentityScreen} />
             <Stack.Screen name="About" component={AboutScreen} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
