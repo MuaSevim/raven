@@ -104,7 +104,8 @@ export class AuthService implements OnModuleInit {
       return null;
     }
 
-    const { dateOfBirth, ...rest } = user;
+    // Identity documents never leave the server
+    const { dateOfBirth, passport: _passport, documentUrl: _documentUrl, ...rest } = user as any;
     const birthDate = dateOfBirth ? new Date(dateOfBirth) : null;
 
     return {

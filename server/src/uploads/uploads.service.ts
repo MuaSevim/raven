@@ -32,6 +32,9 @@ export class UploadsService {
       );
       const file = bucket.file(path);
       await file.save(buffer, { contentType: isPng ? 'image/png' : 'image/jpeg', resumable: false });
+      // Identity documents stay private: return only the storage path (reviewed in the Firebase console),
+      // never a download link. Avatars and package photos are shown to other users, so they get a link.
+      if (kind === 'passport') return path;
       const [url] = await file.getSignedUrl({ action: 'read', expires: '2100-01-01' });
       return url;
     } catch (err: any) {

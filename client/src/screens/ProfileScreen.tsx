@@ -31,8 +31,6 @@ interface UserProfile {
   phone: string | null;
   phoneCode: string | null;
   verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected' | 'suspended';
-  passport?: string | null;
-  documentUrl?: string | null;
 }
 
 // =============================================================================
@@ -92,8 +90,6 @@ export default function ProfileScreen() {
             phone: profile.phone || null,
             phoneCode: profile.phoneCode || "+1",
             verificationStatus: (profile as any).verificationStatus,
-            passport: (profile as any).passport || null,
-            documentUrl: (profile as any).documentUrl || null,
           });
           // Only seed the form on first load; coming back from another screen must not wipe unsaved edits
           if (!hasLoadedProfile.current) {
